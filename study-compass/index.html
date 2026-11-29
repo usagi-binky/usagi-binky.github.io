@@ -367,6 +367,11 @@ textarea.inp { height: auto; padding: 8px; resize: vertical; }
 .w-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .w-w { font-weight: 600; }
 .w-s { font-size: 11px; color: var(--muted-foreground); margin-top: 2px; }
+.w-tap { text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.w-list li.linked .w-w { color: var(--primary); }
+.w-n { margin-left: 8px; color: var(--primary); }
+.w-link { flex: none; border: 1px solid var(--primary); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--primary); white-space: nowrap; }
+.w-link.on { background: var(--primary); color: var(--primary-foreground, #fff); }
 .w-edit { flex: none; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted-foreground); }
 .w-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .w-form .full { grid-column: 1 / -1; }
@@ -2615,7 +2620,7 @@ closeOnBackdrop(dlgX);
 
 /* ---------- English: 選択肢の振り返り & 単熟語帳 ----------
    p.choiceNotes = [{ id, at, q, basis, pairs: [{ c: 選択肢の言葉, t: 本文の言葉 }], wrong, kind, memo }]
-   S.words = [{ id, at, w, m, src, pid, note }]
+   S.words = [{ id, at, w, m, src, pid, note, pids? }]  pids = other problems the same word showed up in (tap in the word book)
    Both start empty on old records and travel with the normal backup (they live inside S). */
 const ZURE = [
   { id: "over", label: "言いすぎ" },
@@ -2624,11 +2629,22 @@ const ZURE = [
   { id: "other", label: "その他" },
 ];
 const zureLabel = (k) => ZURE.find((z) => z.id === k)?.label ?? "";
+const wordIn = (w, pid) => !!pid && (w.pid === pid || (w.pids ?? []).includes(pid));
+const wordProblems = (w) => (w.pid ? 1 : 0) + (w.pids?.length ?? 0);
+// link / unlink a saved word to a problem without making a second copy of the word
+function toggleWordLink(w, p) {
+  if (wordIn(w, p.id)) {
+    if (w.pid === p.id) { const [first = "", ...rest] = w.pids ?? []; return { ...w, pid: first, pids: rest }; }
+    return { ...w, pids: (w.pids ?? []).filter((x) => x !== p.id) };
+  }
+  if (!w.pid) return { ...w, pid: p.id, src: w.src || problemTitle(p) };
+  return { ...w, pids: [...(w.pids ?? []), p.id] };
+}
 const hasChoicePanel = (p) => p.subject === "english" && !p.listening && UNITS.find((x) => x.id === p.unitId)?.track !== "listening";
 
 function choicePanel(p) {
   const list = p.choiceNotes ?? [];
-  const words = S.words.filter((w) => w.pid === p.id);
+  const words = S.words.filter((w) => wordIn(w, p.id));
   return `<div class="lgrid ch-grid">
     <section class="card"><div class="card-label">選択肢の振り返り</div>
       ${list.length ? `<ul class="ch-list">${list.map((c, i) => `<li><button class="ch-item" data-act="ch-open" data-i="${i}">
@@ -2642,8 +2658,8 @@ function choicePanel(p) {
     </section>
     <section class="card"><div class="card-label">分からなかった単熟語（この問題）</div>
       ${words.length ? `<ul class="w-list" style="margin:0">${words.map((w) => `<li><div class="w-main"><span class="w-w">${esc(w.w)}</span>　${esc(w.m)}${w.note ? `<div class="w-s">${esc(w.note)}</div>` : ""}</div></li>`).join("")}</ul>`
-      : `<p class="muted-p">まだありません。</p>`}
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-pill" data-act="w-add">＋ 単熟語を足す</button><button class="small-pill" data-act="words">単熟語帳を開く</button></div>
+      : `<p class="muted-p">まだありません。単熟語帳に貯めた語は、タップするだけでここに入れられるよ。</p>`}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="small-pill" data-act="w-add">＋ 単熟語を足す</button><button class="small-pill" data-act="w-pick">単熟語帳から入れる</button></div>
     </section>
   </div>`;
 }
@@ -2739,14 +2755,21 @@ function wordRows() {
   const q = (ui.wq ?? "").toLowerCase();
   const rows = S.words.filter((w) => !q || `${w.w} ${w.m} ${w.src} ${w.note}`.toLowerCase().includes(q));
   if (!rows.length) return `<p class="m13" style="margin:12px 0 0">${S.words.length ? "見つかりません" : "まだありません。上から足してね。"}</p>`;
-  return `<ul class="w-list">${rows.map((w) => `<li><div class="w-main"><span class="w-w">${esc(w.w)}</span>　${esc(w.m)}
-    <div class="w-s">${[w.src, w.note].filter(Boolean).map(esc).join("　")}</div></div>
-    <button type="button" class="w-edit" data-w="edit" data-id="${esc(w.id)}">直す</button></li>`).join("")}</ul>`;
+  const lp = ui.wLink ? S.problems.find((x) => x.id === ui.wLink) : null;
+  return `<ul class="w-list">${rows.map((w) => {
+    const on = lp && wordIn(w, lp.id), n = wordProblems(w);
+    const main = `<span class="w-w">${esc(w.w)}</span>　${esc(w.m)}
+    <div class="w-s">${[w.src, w.note].filter(Boolean).map(esc).join("　")}${n > 1 ? `<span class="w-n">${n}問で出てきた</span>` : ""}</div>`;
+    return `<li${on ? ` class="linked"` : ""}>${lp ? `<button type="button" class="w-main w-tap" data-w="link" data-id="${esc(w.id)}">${main}</button>
+    <button type="button" class="w-link${on ? " on" : ""}" data-w="link" data-id="${esc(w.id)}" aria-pressed="${on ? "true" : "false"}">${on ? "✓ 入れた" : "＋ 入れる"}</button>` : `<div class="w-main">${main}</div>`}
+    <button type="button" class="w-edit" data-w="edit" data-id="${esc(w.id)}">直す</button></li>`;
+  }).join("")}</ul>`;
 }
-function openWords(withProblem) {
+function openWords(withProblem, pick) {
   const p = derive().selected;
   ui.wEdit = null; ui.wq = "";
-  ui.wSrc = withProblem && p ? { pid: p.id, src: problemTitle(p) } : { pid: "", src: "" };
+  ui.wLink = (withProblem || pick) && p && hasChoicePanel(p) ? p.id : null;
+  ui.wSrc = (withProblem || pick) && p ? { pid: p.id, src: problemTitle(p) } : { pid: "", src: "" };
   dlgW.innerHTML = `<button type="button" class="dlg-x" data-w="close" aria-label="閉じる">${I.x}</button>
     <h2 class="dlg-title">単熟語帳</h2>
     <p class="dlg-desc">分からなかった単語・熟語を貯めておく場所。</p>
@@ -2768,10 +2791,12 @@ function openWords(withProblem) {
       <div class="sim-actions" style="margin-top:8px"><button type="button" class="btn pri" data-w="bulk" disabled>まとめて足す</button></div>
     </details>
     <div class="pk-h">貯めた単熟語 <span id="w-n">${S.words.length}</span>語</div>
+    ${ui.wLink ? `<p class="m12" style="margin:4px 0 0">語をタップすると「${esc(problemTitle(p))}」の単熟語に入るよ。もう一度タップで外せる。</p>` : ""}
     <label class="search" style="margin-top:6px">${I.search}<input class="sel" id="w-q" placeholder="語・意味・問題で探す" style="width:100%"></label>
     <div id="w-rows">${wordRows()}</div>`;
   dlgW.showModal();
   if (withProblem) document.getElementById("w-w").focus();
+  else if (pick) document.getElementById("w-q").focus({ preventScroll: true });
 }
 function wordFormMode(w) {
   ui.wEdit = w?.id ?? null;
@@ -2820,6 +2845,18 @@ dlgW.addEventListener("click", async (e) => {
   if (a === "close") { dlgW.close(); return; }
   if (a === "edit") { wordFormMode(S.words.find((w) => w.id === t.dataset.id)); dlgW.scrollTop = 0; document.getElementById("w-w").focus(); return; }
   if (a === "new") { wordFormMode(null); return; }
+  if (a === "link") {
+    const p = S.problems.find((x) => x.id === ui.wLink);
+    const w = S.words.find((x) => x.id === t.dataset.id);
+    if (!p || !w) return;
+    const nw = toggleWordLink(w, p);
+    S.words = S.words.map((x) => (x.id === w.id ? nw : x));
+    const y = dlgW.scrollTop;
+    refreshWords();
+    dlgW.scrollTop = y;
+    toast(wordIn(nw, p.id) ? `「${w.w}」をこの問題に入れました` : `「${w.w}」をこの問題から外しました`, "plain");
+    return;
+  }
   if (a === "bulk") {
     const ta = document.getElementById("w-bulk-ta");
     const list = parseBulkWords(ta.value);
@@ -2851,8 +2888,16 @@ dlgW.addEventListener("click", async (e) => {
       S.words = S.words.map((x) => (x.id === ui.wEdit ? { ...x, w: word, m: v("w-m"), src, note: v("w-note"), pid: src === x.src ? x.pid : (src === ui.wSrc.src ? ui.wSrc.pid : "") } : x));
       toast("直しました");
     } else {
-      S.words = [{ id: newId(), at: Date.now(), w: word, m: v("w-m"), src, pid: src === ui.wSrc.src ? ui.wSrc.pid : "", note: v("w-note") }, ...S.words];
-      toast(`「${word}」を足しました`);
+      const same = S.words.find((x) => `${x.w}|${x.m}`.toLowerCase() === `${word}|${v("w-m")}`.toLowerCase());
+      const lp = ui.wLink && src === ui.wSrc.src ? S.problems.find((x) => x.id === ui.wLink) : null;
+      if (same && lp) {
+        // same word is already in the book: point it at this problem too instead of a second copy
+        if (!wordIn(same, lp.id)) S.words = S.words.map((x) => (x.id === same.id ? toggleWordLink(x, lp) : x));
+        toast(`「${word}」はもう入ってたので、この問題に紐づけました`, "plain");
+      } else {
+        S.words = [{ id: newId(), at: Date.now(), w: word, m: v("w-m"), src, pid: src === ui.wSrc.src ? ui.wSrc.pid : "", note: v("w-note") }, ...S.words];
+        toast(`「${word}」を足しました`);
+      }
     }
     wordFormMode(null); refreshWords();
     document.getElementById("w-w").focus();
@@ -3015,6 +3060,7 @@ app.addEventListener("click", (e) => {
       break;
     }
     case "w-add": render(); openWords(true); break;
+    case "w-pick": render(); openWords(false, true); break;
     case "ch-open": render(); openChoice(t.dataset.i == null ? null : Number(t.dataset.i)); break;
     case "similar": render(); ui.simP = D.selected.id; ui.simIdx = 0; renderSimilar(); dlgS.showModal(); break;
     case "cause": {
