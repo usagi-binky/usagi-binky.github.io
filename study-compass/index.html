@@ -464,7 +464,7 @@ body:has(#audio-bar:not([hidden])) #exam-timer { bottom: 118px; }
 <dialog id="dlg-choice" class="sm"></dialog>
 <dialog id="dlg-words"></dialog>
 <dialog id="dlg-exam"></dialog>
-<div id="exam-timer" popover="manual"></div>
+<div id="exam-timer"><span class="et-l"></span><span class="et-t"></span><button type="button" data-et="open">開く</button><button type="button" data-et="stop">止める</button></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <input type="file" id="imp-pdf" accept="application/pdf,.pdf,.html,text/html,audio/*,.mp3,.m4a,.aac,.wav,.zip,application/zip" multiple hidden>
 <script>
@@ -1244,7 +1244,7 @@ dlgE.addEventListener("click", (e) => {
 });
 dlgE.addEventListener("close", () => { ui.examOpen = null; if (S.view.kind === "home") render(); });
 
-/* timer: stays on top of the PDF viewer (top layer popover), survives reloads via S.examTimer */
+/* timer: stays usable over the PDF viewer and other dialogs (see dockBars), survives reloads via S.examTimer */
 const exT = document.getElementById("exam-timer");
 let exTick = null;
 const fmtMS = (ms) => { const t = Math.round(Math.abs(ms) / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
@@ -1255,24 +1255,22 @@ function startExamTimer(x, i) {
 function stopExamTimer() {
   S.examTimer = null; save();
   clearInterval(exTick); exTick = null;
-  try { exT.hidePopover?.(); } catch {}
   exT.classList.remove("on");
-}
-function raiseTimer() {
-  if (!S.examTimer || !exT.showPopover) return;
-  try { exT.hidePopover(); } catch {}
-  try { exT.showPopover(); } catch {}
 }
 function showExamTimer() {
   const tm = S.examTimer;
   if (!tm) return;
   exT.classList.add("on");
-  raiseTimer();
+  dockBars();
+  const etL = exT.querySelector(".et-l"), etT = exT.querySelector(".et-t");
+  // only the text changes each second: the buttons stay the same elements, so a tap never lands on a replaced one
   const draw = () => {
     const t = S.examTimer;
     if (!t) return;
     const left = t.end - Date.now();
-    exT.innerHTML = `<span class="et-l">${esc(t.label)}</span><span class="et-t ${left < 0 ? "over" : left < 5 * 60000 ? "soon" : ""}">${left >= 0 ? `残り ${fmtMS(left)}` : `終了 +${fmtMS(left)}`}</span><button type="button" data-et="open">開く</button><button type="button" data-et="stop">止める</button>`;
+    etL.textContent = t.label;
+    etT.className = `et-t ${left < 0 ? "over" : left < 5 * 60000 ? "soon" : ""}`;
+    etT.textContent = left >= 0 ? `残り ${fmtMS(left)}` : `終了 +${fmtMS(left)}`;
     if (left < 0 && !t.rang) { t.rang = true; save(); toast("時間です！"); try { navigator.vibrate?.([300, 150, 300]); } catch {} }
   };
   draw();
@@ -1285,16 +1283,16 @@ exT.addEventListener("click", (e) => {
   if (b.dataset.et === "stop") { stopExamTimer(); if (dlgE.open) openExam(ui.examOpen); return; }
   const id = S.examTimer?.exam;
   document.querySelectorAll("dialog[open]").forEach((d) => { if (d !== dlgE) d.close(); });
-  openExam(id); raiseTimer();
+  openExam(id);
 });
-// a dialog opened after the timer would cover it: bring the timer back to the top each time
 document.addEventListener("toggle", (e) => {
   const sc = e.target.dataset?.school;
   if (sc == null) return;
   if (e.target.open) ui.examSchool = sc; else if (ui.examSchool === sc) ui.examSchool = null;
 }, true);
-new MutationObserver(() => { if (S.examTimer) raiseTimer(); if (!abBar.hidden && document.querySelector("dialog[open]")) raiseTop(abBar); })
-  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+// a dialog opening, closing or redrawing (innerHTML) can cover or drop the bars: put them back each time
+new MutationObserver(() => dockBars())
+  .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
 if (S.examTimer) showExamTimer();
 
 const app = document.getElementById("app");
@@ -1720,22 +1718,35 @@ async function playAudio(name) {
     abAudio.src = abUrl;
     document.getElementById("ab-name").textContent = name;
     abBar.hidden = false;
-    raiseTop(abBar);
+    dockBars();
     abAudio.play().catch(() => { /* iOS may need a second tap on the player */ });
   } catch (e) { toast("音声を開けませんでした", "err"); }
 }
 document.getElementById("ab-x").addEventListener("click", () => {
   abAudio.pause(); abAudio.removeAttribute("src"); abAudio.load();
   if (abUrl) URL.revokeObjectURL(abUrl); abUrl = null; abBar.hidden = true;
-  try { abBar.hidePopover?.(); } catch {}
 });
-// fixed bars (audio, exam timer) go to the top layer so an open dialog doesn't cover them
-function raiseTop(el) {
-  if (!el.showPopover) return;
-  if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual");
-  try { el.hidePopover(); } catch {}
-  try { el.showPopover(); } catch {}
+/* Fixed bars (audio, exam timer). While a modal dialog is open, everything outside it is inert
+   (taps go nowhere), even a popover drawn above it. So the bars live inside the top open modal
+   dialog, and go back to <body> when none is open. */
+var abDockedAt = 0, dockEls = null; // var: dockBars can run before this line (timer restored on load)
+function dockBars() {
+  const open = [...document.querySelectorAll("dialog[open]")];
+  let modal = open;
+  try { modal = open.filter((d) => d.matches(":modal")); } catch (e) { /* old browser: treat open dialogs as modal */ }
+  const home = modal.pop() ?? document.body;
+  dockEls ??= [document.getElementById("exam-timer"), document.getElementById("audio-bar")]; // kept: a redraw can detach them
+  const ab = dockEls[1];
+  for (const el of dockEls) {
+    if (el.parentNode === home) continue;
+    if (el === ab && !el.parentNode) abDockedAt = Date.now();
+    home.appendChild(el);
+  }
 }
+// a dialog redraw can drop the audio bar for a moment, which pauses it: carry on playing
+abAudio.addEventListener("pause", () => {
+  if (Date.now() - abDockedAt < 1000 && abAudio.src && !abAudio.ended) abAudio.play().catch(() => {});
+});
 function srcCard(p) {
   const s = p.src;
   if (!s) return "";
