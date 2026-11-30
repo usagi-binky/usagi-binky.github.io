@@ -451,6 +451,15 @@ button.logo { background: none; border: 0; padding: 0; cursor: pointer; color: i
 .ex-unf { margin-top: 8px; line-height: 1.8; }
 .ex-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
 .ex-tile { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.dr-set + .dr-set { margin-top: 10px; }
+.dr-pdfs { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0 2px; font-size: 12px; }
+.dr-grp { margin-top: 10px; }
+.pick .dr-pdfs button, .dr-pdfs button { display: inline; width: auto; padding: 0; }
+.dr-grp-h { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.dr-key { flex: none; min-width: 28px; font-weight: 700; color: var(--primary-strong); }
+.dr-miss { display: flex; gap: 10px; padding: 10px 0; font-size: 13px; }
+.dr-bar { height: 6px; border-radius: 3px; background: var(--muted); overflow: hidden; margin-top: 6px; }
+.dr-bar > i { display: block; height: 100%; background: #16a34a; }
 .ex-tile[open] { grid-column: 1 / -1; }
 .ex-tile summary { list-style: none; cursor: pointer; }
 .ex-tile summary::-webkit-details-marker { display: none; }
@@ -1142,6 +1151,7 @@ function homeView() {
     <button class="h-big" data-act="fukugo"><span class="h-big-k">複合プリント</span>
       <b>20・40・60分でまとめて解く</b><span class="m12">単元バラバラの数問を1枚で</span></button>
   </section>
+  ${drillsHome()}
   ${examsHome()}
   ${reflectDays >= REFLECT_EVERY ? `<section class="notice"><div><div class="notice-t">週1の見直しの日です</div>
     <div class="m12" style="margin-top:2px">この1週間の勉強が目標に向いていたか確かめよう</div></div>
@@ -1253,6 +1263,63 @@ function examsHome() {
     </div>
     ${unfiledEx.length ? `<div class="ex-unf m12">できなかった大問をまだCOMPASSに入れてない回：${unfiledEx.map((x) => `<button class="link-primary" data-act="exam" data-id="${esc(x.id)}">${esc(x.school)} ${esc(x.name)}</button>`).join("、")}</div>` : ""}
     <div class="ex-tiles">${tiles}</div>
+  </section>`;
+}
+/* ---------- セット演習: a worked-out practice set (e.g. 給費生 第3問) whose items jump to the problems ---------- */
+// Sets arrive in the data link ("drills"). Each item points at a problem id; items without one show their PDF pages.
+function mergeDrills(list) {
+  if (!Array.isArray(list)) return 0;
+  const str = (v) => String(v ?? "");
+  const ok = list.filter((x) => x && x.id && Array.isArray(x.groups)).map((x) => ({
+    id: str(x.id), name: str(x.name || x.id), note: str(x.note), order: Number(x.order) || 0,
+    pdfs: (Array.isArray(x.pdfs) ? x.pdfs : []).filter((f) => f && f.file).map((f) => ({ label: str(f.label), file: str(f.file) })),
+    groups: x.groups.filter((g) => g && Array.isArray(g.items)).map((g) => ({ label: str(g.label), note: str(g.note),
+      items: g.items.filter((it) => it && (it.pid || it.q)).map((it) => ({ key: str(it.key), title: str(it.title), min: Number(it.min) || 0,
+        pid: str(it.pid), q: str(it.q), a: str(it.a) })) })) }));
+  if (!ok.length) return 0;
+  const m = new Map((S.drills ?? []).map((x) => [x.id, x]));
+  for (const x of ok) m.set(x.id, x);
+  S.drills = [...m.values()];
+  save();
+  return ok.length;
+}
+// "name.pdf p.3" → a short button that opens that page (grey when the PDF is not imported yet)
+function pdfBtn(label, spec) {
+  const m = String(spec).match(/^(.+?\.pdf)(?:\s*p\.(\d+))?$/);
+  if (!m) return "";
+  return `<button class="pdf-link ${pdfStored(m[1]) ? "" : "missing"}" data-act="pdf" data-file="${esc(m[1])}" data-page="${m[2] ?? ""}">${esc(label)}${m[2] ? ` p.${m[2]}` : ""}</button>`;
+}
+function drillsHome() {
+  const ds = [...(S.drills ?? [])].sort((a, b) => a.order - b.order);
+  if (!ds.length) return "";
+  const byId = new Map(S.problems.map((p) => [p.id, p]));
+  const tiles = ds.map((d) => {
+    const items = d.groups.flatMap((g) => g.items);
+    const ps = items.map((it) => byId.get(it.pid)).filter(Boolean);
+    const ok = ps.filter((p) => p.step1).length;
+    const pct = items.length ? Math.round((ok / items.length) * 100) : 0;
+    const row = (it) => {
+      const p = byId.get(it.pid);
+      const meta = [it.min ? `${it.min}分` : "", p ? `${esc(p.year)} ${esc(p.school)} ${esc(p.part)}` : ""].filter(Boolean).join("・");
+      if (p) return `<li><button data-act="select" data-id="${esc(p.id)}"><span class="dr-key">${esc(it.key)}</span>
+        <span class="pk-main"><div class="pk-t">${esc(it.title)}</div><div class="pk-s">${meta}</div></span>
+        <span class="pk-st ${p.step1 ? "ok" : ""}">${p.step1 ? "自力で再現 ✓" : `再現 ${stepTxt(p)}`}</span></button></li>`;
+      return `<li><div class="dr-miss"><span class="dr-key">${esc(it.key)}</span><span class="pk-main"><div class="pk-t">${esc(it.title)}</div>
+        <div class="pk-s dr-pdfs" style="margin:2px 0 0">${[it.min ? `<span>${it.min}分</span>` : "", it.q && pdfBtn("問題", it.q), it.a && pdfBtn("解答", it.a)].filter(Boolean).join("")}</div></span></div></li>`;
+    };
+    return `<details class="ex-tile dr-set" ${ui.drillOpen === d.id ? "open" : ""} data-drill="${esc(d.id)}">
+      <summary><div class="ex-tile-h"><b>${esc(d.name)}</b><span class="m12 muted">自力で再現 ${ok}/${items.length}</span></div>
+        <div class="dr-bar"><i style="width:${pct}%"></i></div>
+        ${d.note ? `<div class="m12 muted" style="margin-top:6px;white-space:pre-line">${esc(d.note)}</div>` : ""}
+        <div class="m11 txt-primary" style="margin-top:6px">問題を開く ▾</div></summary>
+      ${d.pdfs.length ? `<div class="dr-pdfs"><span class="muted">PDF</span>${d.pdfs.map((f) => pdfBtn(f.label, f.file)).join("")}</div>` : ""}
+      ${d.groups.map((g) => `<div class="dr-grp"><div class="dr-grp-h"><span>${esc(g.label)}</span>${g.note ? `<span class="muted" style="font-weight:400">${esc(g.note)}</span>` : ""}</div>
+        <ul class="pick">${g.items.map(row).join("")}</ul></div>`).join("")}
+    </details>`;
+  }).join("");
+  return `<section class="h-card">
+    <div class="h-card-t">セット演習 <span class="m12 muted">決めた順番で解いて、1問ずつ記録</span></div>
+    <div style="margin-top:8px">${tiles}</div>
   </section>`;
 }
 const dlgE = document.getElementById("dlg-exam");
@@ -1384,6 +1451,8 @@ exT.addEventListener("click", (e) => {
   openExam(id);
 });
 document.addEventListener("toggle", (e) => {
+  const dr = e.target.dataset?.drill;
+  if (dr != null) { if (e.target.open) ui.drillOpen = dr; else if (ui.drillOpen === dr) ui.drillOpen = null; return; }
   const sc = e.target.dataset?.school;
   if (sc == null) return;
   if (e.target.open) ui.examSchool = sc; else if (ui.examSchool === sc) ui.examSchool = null;
@@ -1636,9 +1705,9 @@ imp.addEventListener("change", async () => {
   try {
     const o = parseJsonLoose(await file.text());
     if (o?.mode === "add") {
-      applyPdfMap(o.pdfMap); const ns = mergeSets(o.sets), ng = mergeGuides(o.guides), ne = mergeExams(o.exams);
+      applyPdfMap(o.pdfMap); const ns = mergeSets(o.sets), ng = mergeGuides(o.guides), ne = mergeExams(o.exams), nd = mergeDrills(o.drills);
       if (o.problems?.length || o.updates?.length) addProblems(o.problems ?? [], o.updates ?? []);
-      else if (ns || ng || ne) toast([ns && `複合プリントを${ns}セット`, ng && `解説ページを${ng}件`, ne && `通し演習を${ne}回分`].filter(Boolean).join("・") + "入れました");
+      else if (ns || ng || ne || nd) toast([ns && `複合プリントを${ns}セット`, ng && `解説ページを${ng}件`, ne && `通し演習を${ne}回分`, nd && `セット演習を${nd}つ`].filter(Boolean).join("・") + "入れました");
       return;
     }
     if (!o || !Array.isArray(o.problems)) throw new Error("bad");
@@ -1690,10 +1759,10 @@ async function addFromLink() {
       text = await r.text();
     }
     const o = parseJsonLoose(text);
-    if (!o || !(Array.isArray(o.problems) || Array.isArray(o.updates) || o.pdfMap || Array.isArray(o.sets) || Array.isArray(o.guides) || Array.isArray(o.exams))) throw new Error("bad");
+    if (!o || !(Array.isArray(o.problems) || Array.isArray(o.updates) || o.pdfMap || Array.isArray(o.sets) || Array.isArray(o.guides) || Array.isArray(o.exams) || Array.isArray(o.drills))) throw new Error("bad");
     applyPdfMap(o.pdfMap);
-    const ns = mergeSets(o.sets), ng = mergeGuides(o.guides), ne = mergeExams(o.exams);
-    if ((ns || ng || ne) && !o.problems?.length && !o.updates?.length) toast([ns && `複合プリントを${ns}セット`, ng && `解説ページを${ng}件`, ne && `通し演習を${ne}回分`].filter(Boolean).join("・") + "入れました");
+    const ns = mergeSets(o.sets), ng = mergeGuides(o.guides), ne = mergeExams(o.exams), nd = mergeDrills(o.drills);
+    if ((ns || ng || ne || nd) && !o.problems?.length && !o.updates?.length) toast([ns && `複合プリントを${ns}セット`, ng && `解説ページを${ng}件`, ne && `通し演習を${ne}回分`, nd && `セット演習を${nd}つ`].filter(Boolean).join("・") + "入れました");
     if (o.problems?.length || o.updates?.length) addProblems(o.problems ?? [], o.updates ?? []);
   } catch (e) {
     toast("過去問のデータを読み込めませんでした", "err");
