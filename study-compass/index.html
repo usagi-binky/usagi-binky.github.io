@@ -451,10 +451,22 @@ button.logo { background: none; border: 0; padding: 0; cursor: pointer; color: i
 .ex-unf { margin-top: 8px; line-height: 1.8; }
 .ex-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
 .ex-tile { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
-.dr-set + .dr-set { margin-top: 10px; }
+.dr-sets { margin-top: 8px; }
+.dr-set { border-top: 1px solid var(--border); }
+.dr-set:first-child { border-top: 0; }
+.dr-set > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 11px 2px; }
+.dr-set > summary::-webkit-details-marker { display: none; }
+.dr-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-n { flex: none; }
+.dr-chev { flex: none; font-size: 11px; color: var(--muted-foreground); transition: transform .15s; }
+.dr-set[open] > .dr-chev, .dr-set[open] > summary .dr-chev { transform: rotate(180deg); }
+.dr-set[open] { padding-bottom: 10px; }
+.dr-bar.dr-bar-s { flex: none; width: 56px; margin: 0; }
 .dr-pdfs { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0 2px; font-size: 12px; }
 .dr-grp { margin-top: 10px; }
 .pick .dr-pdfs button, .dr-pdfs button { display: inline; width: auto; padding: 0; }
+.dr-grp > summary { list-style: none; cursor: pointer; padding: 8px 0 6px; }
+.dr-grp > summary::-webkit-details-marker { display: none; }
 .dr-grp-h { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
 .dr-key { flex: none; min-width: 28px; font-weight: 700; color: var(--primary-strong); }
 .dr-miss { display: flex; gap: 10px; padding: 10px 0; font-size: 13px; }
@@ -1306,7 +1318,7 @@ function mergeDrills(list) {
   if (!Array.isArray(list)) return 0;
   const str = (v) => String(v ?? "");
   const ok = list.filter((x) => x && x.id && Array.isArray(x.groups)).map((x) => ({
-    id: str(x.id), name: str(x.name || x.id), note: str(x.note), order: Number(x.order) || 0,
+    id: str(x.id), name: str(x.name || x.id), note: str(x.note), order: Number(x.order) || 0, ...(SUBJECT_JA[x.subject] ? { subject: x.subject } : {}),
     pdfs: (Array.isArray(x.pdfs) ? x.pdfs : []).filter((f) => f && f.file).map((f) => ({ label: str(f.label), file: str(f.file) })),
     groups: x.groups.filter((g) => g && Array.isArray(g.items)).map((g) => ({ label: str(g.label), note: str(g.note),
       items: g.items.filter((it) => it && (it.pid || it.q)).map((it) => ({ key: str(it.key), title: str(it.title), min: Number(it.min) || 0,
@@ -1324,8 +1336,22 @@ function pdfBtn(label, spec) {
   if (!m) return "";
   return `<button class="pdf-link ${pdfStored(m[1]) ? "" : "missing"}" data-act="pdf" data-file="${esc(m[1])}" data-page="${m[2] ?? ""}">${esc(label)}${m[2] ? ` p.${m[2]}` : ""}</button>`;
 }
+// 科目: set by hand in the editor, else the subject most of its problems belong to, else a word in the name
+function drillSubject(d, byId) {
+  if (SUBJECT_JA[d.subject]) return d.subject;
+  const n = {};
+  for (const g of d.groups) for (const it of g.items) { const p = byId.get(it.pid); if (p) n[p.subject] = (n[p.subject] ?? 0) + 1; }
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (top) return top;
+  const nm = `${d.name} ${d.id}`;
+  return /物理|butsuri/i.test(nm) ? "physics" : /英語|eigo|english/i.test(nm) ? "english" : "math";
+}
 function drillsHome() {
-  const ds = [...(S.drills ?? [])].sort((a, b) => a.order - b.order);
+  const byId0 = new Map(S.problems.map((p) => [p.id, p]));
+  const dsAll = [...(S.drills ?? [])].sort((a, b) => a.order - b.order);
+  const subjs = SUBJECTS.filter((x) => dsAll.some((d) => drillSubject(d, byId0) === x.id));
+  const cur = subjs.some((x) => x.id === ui.drillSubj) ? ui.drillSubj : subjs[0]?.id;
+  const ds = dsAll.filter((d) => drillSubject(d, byId0) === cur);
   if (!ds.length) return `<section class="h-card"><div class="h-card-hd"><div class="h-card-t">セット演習</div><button class="mini-add" data-act="drill-new">＋ 作る</button></div>
     <p class="m13 muted" style="margin:6px 0 0">解く順番を決めた問題のまとまりを作れるよ（例：苦手単元を10問）。</p></section>`;
   const byId = new Map(S.problems.map((p) => [p.id, p]));
@@ -1343,20 +1369,25 @@ function drillsHome() {
       return `<li><div class="dr-miss"><span class="dr-key">${esc(it.key)}</span><span class="pk-main"><div class="pk-t">${esc(it.title)}</div>
         <div class="pk-s dr-pdfs" style="margin:2px 0 0">${[it.min ? `<span>${it.min}分</span>` : "", it.q && pdfBtn("問題", it.q), it.a && pdfBtn("解答", it.a)].filter(Boolean).join("")}</div></span></div></li>`;
     };
-    return `<details class="ex-tile dr-set" ${ui.drillOpen === d.id ? "open" : ""} data-drill="${esc(d.id)}">
-      <summary><div class="ex-tile-h"><b>${esc(d.name)}</b><span class="m12 muted">${ok ? `自力で再現 ${ok}/${items.length}` : `${items.length}問`}</span></div>
-        ${ok ? `<div class="dr-bar"><i style="width:${pct}%"></i></div>` : ""}
-        ${d.note ? `<div class="m12 muted" style="margin-top:6px;white-space:pre-line">${esc(d.note)}</div>` : ""}
-        <div class="m11 txt-primary" style="margin-top:6px">問題を開く ▾</div></summary>
+    return `<details class="dr-set" ${ui.drillOpen === d.id ? "open" : ""} data-drill="${esc(d.id)}">
+      <summary><span class="dr-name">${esc(d.name)}</span>
+        ${ok ? `<span class="dr-bar dr-bar-s"><i style="width:${pct}%"></i></span>` : ""}
+        <span class="m12 muted dr-n">${ok ? `${ok}/${items.length}` : `${items.length}問`}</span><span class="dr-chev">▾</span></summary>
+      ${d.note ? `<div class="m12 muted" style="margin-top:6px;white-space:pre-line">${esc(d.note)}</div>` : ""}
       ${d.pdfs.length ? `<div class="dr-pdfs"><span class="muted">PDF</span>${d.pdfs.map((f) => pdfBtn(f.label, f.file)).join("")}</div>` : ""}
       <button class="small-pill" style="margin-top:8px" data-act="drill-edit" data-id="${esc(d.id)}">このセットを編集</button>
-      ${d.groups.map((g) => `<div class="dr-grp"><div class="dr-grp-h"><span>${esc(g.label)}</span>${g.note ? `<span class="muted" style="font-weight:400">${esc(g.note)}</span>` : ""}</div>
-        <ul class="pick">${g.items.map(row).join("")}</ul></div>`).join("")}
+      ${d.groups.map((g) => {
+        const gOk = g.items.filter((it) => byId.get(it.pid)?.step1).length;
+        return `<details class="dr-grp" ${d.groups.length === 1 ? "open" : ""}><summary class="dr-grp-h"><span>${esc(g.label || "問題")}</span>
+          <span class="muted" style="font-weight:400">${g.note ? `${esc(g.note)}・` : ""}${gOk ? `${gOk}/${g.items.length}` : `${g.items.length}問`} ▾</span></summary>
+        <ul class="pick">${g.items.map(row).join("")}</ul></details>`;
+      }).join("")}
     </details>`;
   }).join("");
   return `<section class="h-card">
     <div class="h-card-hd"><div class="h-card-t">セット演習 <span class="m12 muted">決めた順番で解いて、1問ずつ記録</span></div><button class="mini-add" data-act="drill-new">＋ 作る</button></div>
-    <div style="margin-top:8px">${tiles}</div>
+    ${subjs.length > 1 ? `<div class="seg" style="margin:10px 0 0">${subjs.map((x) => `<button data-act="drill-subj" data-id="${x.id}" class="${x.id === cur ? "on" : ""}">${x.label} <span class="muted">${dsAll.filter((d) => drillSubject(d, byId0) === x.id).length}</span></button>`).join("")}</div>` : ""}
+    <div class="dr-sets">${tiles}</div>
   </section>`;
 }
 const dlgE = document.getElementById("dlg-exam");
@@ -3270,7 +3301,7 @@ function rowsToGroups(rows) {
 }
 function openDrillEdit(id) {
   const d = id ? (S.drills ?? []).find((x) => x.id === id) : null;
-  ui.de = { id: d?.id ?? null, name: d?.name ?? "", note: d?.note ?? "", rows: drillToRows(d), pdfs: d?.pdfs ?? [], add: null, pk: { q: "", subj: "" }, pf: {} };
+  ui.de = { id: d?.id ?? null, subject: d ? drillSubject(d, new Map(S.problems.map((p) => [p.id, p]))) : (ui.drillSubj ?? "math"), name: d?.name ?? "", note: d?.note ?? "", rows: drillToRows(d), pdfs: d?.pdfs ?? [], add: null, pk: { q: "", subj: "" }, pf: {} };
   renderDrillEdit();
   if (!dlgDE.open) dlgDE.showModal();
   dlgDE.scrollTop = 0;
@@ -3311,6 +3342,7 @@ function renderDrillEdit() {
     <p class="dlg-desc">解く順番を決めた問題のまとまり。COMPASSに入っている問題を選ぶと、ホームから1問ずつ開けて「自力で再現」の数が出るよ。まだ登録してない問題は、PDFのページで入れられる。</p>
     <div class="fstack" style="margin-top:0">
       <label class="field">セットの名前<input class="inp" data-dn="name" placeholder="例：物理 電磁気の弱点セット" value="${esc(e.name)}"></label>
+      <div class="field">科目<div class="seg" style="margin:0">${SUBJECTS.map((x) => `<button type="button" data-dsubj="${x.id}" class="${e.subject === x.id ? "on" : ""}">${x.label}</button>`).join("")}</div></div>
       <label class="field">メモ（目的・期限・進め方）<textarea class="inp" rows="2" data-dn="note" placeholder="例：12/20までに全部 自力で再現。1日2問">${esc(e.note)}</textarea></label>
     </div>
     <div class="m12 b" style="margin-top:16px">中身 <span class="muted" style="font-weight:400">${e.rows.filter((r) => r.t === "i").length}問</span></div>
@@ -3348,6 +3380,7 @@ dlgDE.addEventListener("click", async (ev) => {
   }
   if (ds.del != null) { e.rows.splice(Number(ds.del), 1); renumber(); renderDrillEdit(); return; }
   if (ds.pksubj != null) { e.pk.subj = ds.pksubj; renderDrillEdit(); return; }
+  if (ds.dsubj) { e.subject = ds.dsubj; renderDrillEdit(); return; }
   if (ds.pkadd) {
     const p = S.problems.find((x) => x.id === ds.pkadd); if (!p) return;
     e.rows.push({ t: "i", key: nextKey(), title: p.label || UNITS.find((u) => u.id === p.unitId)?.name || "", min: 0, pid: p.id, q: "", a: "" });
@@ -3376,10 +3409,10 @@ dlgDE.addEventListener("click", async (ev) => {
       const groups = rowsToGroups(e.rows);
       if (!groups.some((g) => g.items.length)) { toast("問題を1つ以上足してね", "err"); return; }
       const old = (S.drills ?? []).find((x) => x.id === e.id);
-      const d = { id: e.id ?? myId("my-set"), name, note: e.note.trim(), order: old?.order ?? Math.max(0, ...(S.drills ?? []).map((x) => x.order || 0)) + 1, pdfs: e.pdfs ?? [], groups };
+      const d = { id: e.id ?? myId("my-set"), subject: e.subject, name, note: e.note.trim(), order: old?.order ?? Math.max(0, ...(S.drills ?? []).map((x) => x.order || 0)) + 1, pdfs: e.pdfs ?? [], groups };
       const m = new Map((S.drills ?? []).map((x) => [x.id, x])); m.set(d.id, d); S.drills = [...m.values()];
       S.log = [logEntry(`セット演習「${name}」を${old ? "更新" : "作成"}（${groups.reduce((n, g) => n + g.items.length, 0)}問）`), ...S.log].slice(0, 50);
-      ui.drillOpen = d.id; ui.de = null; dlgDE.close(); commit(); toast(old ? "セットを更新しました" : "セットを作りました");
+      ui.drillOpen = d.id; ui.drillSubj = d.subject; ui.de = null; dlgDE.close(); commit(); toast(old ? "セットを更新しました" : "セットを作りました");
     }
   }
 });
@@ -3619,6 +3652,7 @@ app.addEventListener("click", (e) => {
     case "exam": render(); openExam(id); break;
     case "exam-new": render(); openExamEdit(null); break;
     case "drill-new": render(); openDrillEdit(null); break;
+    case "drill-subj": ui.drillSubj = id; ui.drillOpen = null; render(); break;
     case "drill-edit": render(); openDrillEdit(id); break;
     case "help": render(); openHelp(); break;
     case "fukugo": S.randomOpts = { ...rndOpts(), mode: "sets" }; render(); openRandom(); break;
