@@ -460,6 +460,36 @@ button.logo { background: none; border: 0; padding: 0; cursor: pointer; color: i
 .dr-miss { display: flex; gap: 10px; padding: 10px 0; font-size: 13px; }
 .dr-bar { height: 6px; border-radius: 3px; background: var(--muted); overflow: hidden; margin-top: 6px; }
 .dr-bar > i { display: block; height: 100%; background: #16a34a; }
+/* ---------- 自分で作る（セット・通し演習の編集）と使い方 ---------- */
+.ed-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.ed-row { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 10px 10px 10px 10px; display: grid; gap: 6px; }
+.ed-row .num { display: inline-block; min-width: 18px; font-weight: 700; color: var(--primary-strong); }
+.ed-h { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.ed-h input.b { font-weight: 600; }
+.ed-it { display: grid; grid-template-columns: 56px 1fr 78px; gap: 6px; align-items: center; }
+.ed-min { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+.ed-min .inp { padding: 0 6px; }
+.ed-where { overflow-wrap: anywhere; }
+.ed-mv { display: flex; justify-content: flex-end; gap: 4px; }
+.ed-mv button { width: 34px; height: 30px; border: 1px solid var(--border); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: var(--muted-foreground); }
+.ed-mv button:disabled { opacity: .3; }
+.fpdf { display: grid; grid-template-columns: 1fr 76px; gap: 10px 8px; }
+.pk-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+.pk-list { max-height: 320px; overflow-y: auto; margin-top: 6px; }
+.pk-list button:disabled { opacity: .55; }
+.h-card-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mini-add { border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 600; color: var(--primary-strong); background: var(--background); white-space: nowrap; }
+.mini-add:hover { border-color: var(--primary); }
+.help details { border-top: 1px solid var(--border); padding: 10px 0; }
+.help summary { font-weight: 600; font-size: 14px; cursor: pointer; }
+.help ol, .help ul { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.7; }
+.help li + li { margin-top: 4px; }
+.help code { font-size: 12px; background: var(--muted); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+.ed-foot { display: flex; align-items: center; gap: 8px; }
+.ed-foot > :first-child { flex: 1; min-width: 0; }
+.ed-mv { flex: none; }
+@media (max-width: 480px) { .ed-it { grid-template-columns: 44px 1fr 64px; } }
+
 .ex-tile[open] { grid-column: 1 / -1; }
 .ex-tile summary { list-style: none; cursor: pointer; }
 .ex-tile summary::-webkit-details-marker { display: none; }
@@ -483,7 +513,7 @@ button.ex-filed.no { background: color-mix(in srgb, #d97706 15%, transparent); c
 .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ex-sub { font-size: 16px; font-weight: 600; }
 .ex-min { width: 64px; display: inline-block; padding: 4px 6px; margin: 0 2px; }
-.ex-row { margin-top: 10px; }
+.ex-row { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .ex-rec { display: grid; gap: 6px; margin-top: 10px; }
 .ex-rec .btn { justify-self: start; }
 .ex-hist { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
@@ -515,6 +545,10 @@ body:has(#audio-bar:not([hidden])) #exam-timer { bottom: 118px; }
 <dialog id="dlg-choice" class="sm"></dialog>
 <dialog id="dlg-words"></dialog>
 <dialog id="dlg-exam"></dialog>
+<dialog id="dlg-drill-edit"></dialog>
+<dialog id="dlg-exam-edit"></dialog>
+<dialog id="dlg-set-edit"></dialog>
+<dialog id="dlg-help"></dialog>
 <div id="exam-timer"><span class="et-l"></span><span class="et-t"></span><button type="button" data-et="open">開く</button><button type="button" data-et="stop">止める</button></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <input type="file" id="imp-pdf" accept="application/pdf,.pdf,.html,text/html,audio/*,.mp3,.m4a,.aac,.wav,.zip,application/zip" multiple hidden>
@@ -1147,7 +1181,7 @@ function homeView() {
     ${nx ? `<button class="h-big" data-act="exam" data-id="${esc(nx.id)}"><span class="h-big-k">通し演習</span>
       <b>次は ${esc(nx.school)} ${esc(nx.name)}</b>
       <span class="m12">${nx.parts.map((p) => `${esc(p.label)} ${p.minutes}分`).join("・")}</span></button>`
-      : `<div class="h-big off"><span class="h-big-k">通し演習</span><b>通し演習のデータがまだありません</b></div>`}
+      : `<button class="h-big" data-act="exam-new"><span class="h-big-k">通し演習</span><b>＋ 1回分を追加する</b><span class="m12">大学・時間・問題のPDFを入れて、本番の時間で解く</span></button>`}
     <button class="h-big" data-act="fukugo"><span class="h-big-k">複合プリント</span>
       <b>20・40・60分でまとめて解く</b><span class="m12">単元バラバラの数問を1枚で</span></button>
   </section>
@@ -1165,6 +1199,7 @@ function homeView() {
   <section class="h-acts">
     <button class="h-act" data-act="words"><b>単熟語帳</b><span class="m11 muted">${S.words.length ? `${S.words.length}語` : "英語の単語・熟語"}</span></button>
     <button class="h-act" data-act="add"><b>＋ 問題を追加</b><span class="m11 muted">できなかった問題を記録</span></button>
+    <button class="h-act" data-act="help"><b>使い方</b><span class="m11 muted">AIなしで回す手順</span></button>
   </section>
   ${gBy.length ? `<section class="h-card">
     <div class="h-card-t">解説ページ <span class="m12 muted">${gs.length}本</span></div>
@@ -1255,7 +1290,7 @@ function examsHome() {
       }).join("")}</ul></details>`;
   }).join("");
   return `<section class="h-card ex-dash">
-    <div class="h-card-t">通し演習 <span class="m12 muted">本番の時間で1回分を通して解く</span></div>
+    <div class="h-card-hd"><div class="h-card-t">通し演習 <span class="m12 muted">本番の時間で1回分を通して解く</span></div><button class="mini-add" data-act="exam-new">＋ 回を追加</button></div>
     ${all.length ? `<div class="ex-stats">
       <div><span class="m12 muted">解いた回</span><b>${doneN}<small> / ${ex.length}</small></b></div>
       <div><span class="m12 muted">この7日</span><b>${week}<small>回 ・ 目安3</small></b></div>
@@ -1291,7 +1326,8 @@ function pdfBtn(label, spec) {
 }
 function drillsHome() {
   const ds = [...(S.drills ?? [])].sort((a, b) => a.order - b.order);
-  if (!ds.length) return "";
+  if (!ds.length) return `<section class="h-card"><div class="h-card-hd"><div class="h-card-t">セット演習</div><button class="mini-add" data-act="drill-new">＋ 作る</button></div>
+    <p class="m13 muted" style="margin:6px 0 0">解く順番を決めた問題のまとまりを作れるよ（例：苦手単元を10問）。</p></section>`;
   const byId = new Map(S.problems.map((p) => [p.id, p]));
   const tiles = ds.map((d) => {
     const items = d.groups.flatMap((g) => g.items);
@@ -1313,12 +1349,13 @@ function drillsHome() {
         ${d.note ? `<div class="m12 muted" style="margin-top:6px;white-space:pre-line">${esc(d.note)}</div>` : ""}
         <div class="m11 txt-primary" style="margin-top:6px">問題を開く ▾</div></summary>
       ${d.pdfs.length ? `<div class="dr-pdfs"><span class="muted">PDF</span>${d.pdfs.map((f) => pdfBtn(f.label, f.file)).join("")}</div>` : ""}
+      <button class="small-pill" style="margin-top:8px" data-act="drill-edit" data-id="${esc(d.id)}">このセットを編集</button>
       ${d.groups.map((g) => `<div class="dr-grp"><div class="dr-grp-h"><span>${esc(g.label)}</span>${g.note ? `<span class="muted" style="font-weight:400">${esc(g.note)}</span>` : ""}</div>
         <ul class="pick">${g.items.map(row).join("")}</ul></div>`).join("")}
     </details>`;
   }).join("");
   return `<section class="h-card">
-    <div class="h-card-t">セット演習 <span class="m12 muted">決めた順番で解いて、1問ずつ記録</span></div>
+    <div class="h-card-hd"><div class="h-card-t">セット演習 <span class="m12 muted">決めた順番で解いて、1問ずつ記録</span></div><button class="mini-add" data-act="drill-new">＋ 作る</button></div>
     <div style="margin-top:8px">${tiles}</div>
   </section>`;
 }
@@ -1331,8 +1368,9 @@ function openExam(id) {
   const tm = S.examTimer;
   dlgE.innerHTML = `<button type="button" class="dlg-x" data-d="cancel" aria-label="閉じる">${I.x}</button>
     <h2 class="dlg-title">${esc(x.school)} ${esc(x.name)}</h2>
-    <p class="dlg-desc">科目ごとに時間を計って、本番と同じように最後まで解こう。終わったら点数や手応えを記録。できなかった大問は Claude に送れば COMPASS に入れるよ。</p>
+    <p class="dlg-desc">科目ごとに時間を計って、本番と同じように最後まで解こう。終わったら点数や手応えを記録。できなかった大問は「できなかった大問を追加」でCOMPASSに入れよう。</p>
     ${x.note ? `<p class="m12" style="margin:4px 0 0;white-space:pre-line">${esc(x.note)}</p>` : ""}
+    <button class="small-pill" style="margin-top:8px" data-xedit="1">この回を編集</button>
     ${x.parts.map((p, i) => {
       const my = recs.filter((r) => r.part === i).sort((a, b) => b.at - a.at);
       const running = tm && tm.exam === id && tm.part === i;
@@ -1347,6 +1385,7 @@ function openExam(id) {
         })() : ""}</dl>
         <div class="ex-row">
           <button class="btn ${running ? "ghost" : "pri"}" data-timer="${i}">${running ? "タイマーを止める" : `${p.minutes}分タイマー開始`}</button>
+          <button class="btn ghost" data-xadd-p="${i}">できなかった大問を追加</button>
         </div>
         <div class="ex-rec">
           <input class="inp" data-score="${i}" placeholder="点数・手応え（例 72/100）" value="${esc(ui.examDraft?.[`${id}:${i}:s`] ?? "")}">
@@ -1380,6 +1419,13 @@ dlgE.addEventListener("click", (e) => {
   if (e.target.closest("[data-d=cancel]")) { dlgE.close(); return; }
   const x = (S.exams ?? []).find((v) => v.id === ui.examOpen);
   if (!x) return;
+  if (e.target.closest("[data-xedit]")) { openExamEdit(x.id); return; }
+  const ap = e.target.closest("[data-xadd-p]");
+  if (ap) {
+    const p = x.parts[Number(ap.dataset.xaddP)];
+    openProblemDialog(null, { subject: p.subject, school: x.school, year: yearIn(`${x.name} ${x.id}`), exam: "二次", part: "", src: p.q ? { q: p.q, ...(p.a ? { a: p.a } : {}) } : undefined });
+    return;
+  }
   const tb = e.target.closest("[data-timer]");
   if (tb) {
     const i = Number(tb.dataset.timer), tm = S.examTimer;
@@ -1533,10 +1579,16 @@ function blankProblem(defaultUnitId) {
   };
 }
 
-function openProblemDialog(editing) {
+function openProblemDialog(editing, preset) {
   const D = derive();
   ui.editing = editing ?? null;
-  const f = editing ? JSON.parse(JSON.stringify(editing)) : blankProblem(D.activeUnitId);
+  let f = editing ? JSON.parse(JSON.stringify(editing)) : blankProblem(D.activeUnitId);
+  // preset: opened from a 通し演習 ("できなかった大問を追加") with the school and subject filled in
+  if (!editing && preset) {
+    f = { ...f, ...preset };
+    if (preset.subject && !f.unitId.startsWith(preset.subject + ":")) f.unitId = UNITS.find((x) => x.subject === preset.subject).id;
+  }
+  const sq = splitSpec(f.src?.q), sa = splitSpec(f.src?.a);
   ui.form = f;
   dlgP.innerHTML = `<form onsubmit="return false">
     <button type="button" class="dlg-x" data-d="cancel" aria-label="閉じる">${I.x}</button>
@@ -1561,6 +1613,15 @@ function openProblemDialog(editing) {
       <label class="field">何が分かれば解けるか<textarea class="inp" rows="3" name="insight" placeholder="この問題を解けるようになるための考え方を、問題固有の数値を使わずに書く">${esc(f.insight)}</textarea></label>
       <label class="field">結果メモ（いつ解いたか・どこで詰まったか）<textarea class="inp" rows="2" name="note" placeholder="11/22：(1)(2)は自力、(3)は方針が出なかった">${esc(f.note ?? "")}</textarea></label>
       <label class="field">参考書逆引き（書名 | ページ、1行に1つ）<textarea class="inp" rows="2" name="refs" placeholder="一対一対応の演習 数III | p.88 例題4">${esc(f.refs.map((r) => `${r.book} | ${r.page}`).join("\n"))}</textarea></label>
+      <div>${pdfDatalist("pf-pdfs")}
+        <div class="fpdf">
+          <label class="field">問題のPDF<input class="inp" list="pf-pdfs" name="srcQf" placeholder="取り込んだPDFから選ぶ" value="${esc(sq.file)}"></label>
+          <label class="field">ページ<input class="inp" type="number" inputmode="numeric" name="srcQp" value="${esc(sq.page)}"></label>
+          <label class="field">解答のPDF<input class="inp" list="pf-pdfs" name="srcAf" placeholder="なくてもOK" value="${esc(sa.file)}"></label>
+          <label class="field">ページ<input class="inp" type="number" inputmode="numeric" name="srcAp" value="${esc(sa.page)}"></label>
+        </div>
+        <p class="m12 muted" style="margin:6px 0 0">${pdfOnlyNames().length ? "入れておくと、問題の画面から押してすぐ開けるよ。" : "「バックアップ → 取り込んだPDF・音声」でPDFを入れると、ここで選べるようになるよ。"}</p>
+      </div>
     </div>
     <div class="dlg-actions">
       ${editing ? `<button type="button" class="btn ghost danger" data-d="delete">削除</button>` : "<span></span>"}
@@ -1600,6 +1661,12 @@ function saveProblem() {
       .map(([book, page]) => ({ book, page: page ?? "" })),
   };
   if (p.subject === "english" && DRILLS[g("drill")]) p.drill = g("drill"); else delete p.drill;
+  const src = { ...(ui.form.src ?? {}) };
+  const sq = joinSpec(g("srcQf"), g("srcQp")), sa = joinSpec(g("srcAf"), g("srcAp"));
+  if (sq) src.q = sq; else delete src.q;
+  if (sa) src.a = sa; else delete src.a;
+  const cs = cleanSrc(src);
+  if (cs) p.src = cs; else delete p.src;
   if (isListening) p.listening = ui.form.listening ?? { causes: [], script: "", heard: "" };
   else delete p.listening;
   dlgP.close();
@@ -2652,15 +2719,17 @@ const RES_TXT = { o: "○", h: "ヒントあり", x: "×" };
 function setsHtml(o) {
   const sets = (S.sets ?? []).filter((x) => x.subject === o.fsubj && x.minutes === o.fmin);
   const all = S.sets ?? [];
-  if (!all.length) return `<p class="dlg-desc" style="margin-top:12px">複合プリントがまだ入っていません。Claude から届くリンクで入ります。</p>`;
+  const mk = `<button class="mini-add" data-d="set-new">＋ 自分で作る</button>`;
+  if (!all.length) return `<p class="dlg-desc" style="margin-top:12px">複合セットはまだないよ。COMPASSの問題から数問選んで、自分で作れる。</p><div>${mk}</div>`;
   return `<div class="m12">科目</div>
     <div class="seg">${[["math", "数学"], ["physics", "物理"]].map(([v, l]) => `<button data-fsubj="${v}" class="${o.fsubj === v ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="m12">コース</div>
     <div class="seg">${[20, 40, 60].map((v) => `<button data-fmin="${v}" class="${o.fmin === v ? "on" : ""}">${v}分</button>`).join("")}</div>
+    <div style="display:flex;justify-content:flex-end">${mk}</div>
     <ul class="pick">${sets.map((x) => {
       const done = S.setLog?.[x.id];
       return `<li><button data-set="${esc(x.id)}"><span class="due-sub">${x.minutes}分</span><span class="pk-main"><div class="pk-t">${esc(x.name)}</div>
-        <div class="pk-s">${x.ids.length}問・${esc(x.print)}</div></span><span class="pk-st ${done ? "ok" : ""}">${done ? `${mdTxt(done)} 済` : ""}</span></button></li>`;
+        <div class="pk-s">${x.ids.length}問${x.print ? `・${esc(x.print)}` : x.own ? "・自分で作ったセット" : ""}</div></span><span class="pk-st ${done ? "ok" : ""}">${done ? `${mdTxt(done)} 済` : ""}</span></button></li>`;
     }).join("") || `<li class="pk-s" style="padding:10px 0">このコースのセットはまだありません</li>`}</ul>`;
 }
 function setDetailHtml(set) {
@@ -2670,12 +2739,14 @@ function setDetailHtml(set) {
     if (!p) return "";
     return `<li class="set-row"><button class="set-t" data-pick="${esc(id)}"><span class="num">${i + 1}</span><span class="pk-main"><div class="pk-t">${esc(problemTitle(p))}</div>
       <div class="pk-s">${esc(UNITS.find((x) => x.id === p.unitId)?.name ?? "")}・${esc(p.label)}${p.step1 ? "・解けた" : ""}</div></span></button>
+      ${!set.print && (p.src?.q || p.src?.a) ? `<div class="dr-pdfs" style="margin:0 0 6px;flex:1 1 100%">${p.src.q ? `<span class="muted">問題</span> ${pdfLinks(p.src.q)}` : ""}${p.src.a ? `<span class="muted">解答</span> ${pdfLinks(p.src.a)}` : ""}</div>` : ""}
       <div class="res-btns">${RES.map(([k, l]) => `<button data-res="${esc(id)}:${k}" class="${res[id] === k ? `on r-${k}` : ""}">${l}</button>`).join("")}</div>
       <textarea class="inp set-memo" rows="1" data-memo="${esc(id)}" placeholder="結果メモ（詰まった所・なくてもOK）">${esc(memo[id] ?? "")}</textarea></li>`;
   }).join("");
   const n = set.ids.filter((id) => res[id] || memo[id]?.trim()).length;
   return `<button class="small-pill" data-d="sets-back" style="margin-top:0">← セット一覧</button>
     <h2 class="dlg-title" style="margin-top:10px">${esc(set.name)}</h2>
+    ${set.own ? `<button class="small-pill" style="margin-top:6px" data-d="set-edit">このセットを編集</button>` : ""}
     <p class="dlg-desc">プリントを${set.minutes}分で一気に解いて、終わったら1問ずつ ○／ヒント／× と結果メモを付けて「まとめて記録」。メモは問題の「結果メモ」に入ります。</p>
     <dl class="src" style="margin:8px 0">${set.print ? `<dt>問題</dt><dd>${pdfLinks(set.print)}</dd>` : ""}${set.answer ? `<dt>解答</dt><dd>${pdfLinks(set.answer)}</dd>` : ""}</dl>
     <ul class="pick set-list">${rows}</ul>
@@ -2761,6 +2832,8 @@ dlgX.addEventListener("click", (e) => {
     else back();
     return;
   }
+  if (t.dataset.d === "set-new") { openSetEdit(null, o.fsubj, o.fmin); return; }
+  if (t.dataset.d === "set-edit") { openSetEdit(ui.setOpen); return; }
   if (t.dataset.d === "rec") {
     const set = (S.sets ?? []).find((x) => x.id === ui.setOpen);
     if (set) { recordSet(set); openRandom(); }
@@ -3129,6 +3202,402 @@ async function trGo() {
   }
   render();
 }
+/* ---------- 自分で作る（AIなしでも回せるように）: セット演習・通し演習・複合セットの作成と編集、使い方 ---------- */
+// Everything here writes the same shapes the data links bring (S.drills / S.exams / S.sets), so
+// sets made by hand and sets from a link live side by side. Nothing here removes a problem or a record.
+const pdfOnlyNames = () => [...pdfNames].filter((n) => /\.pdf$/i.test(n)).sort();
+const pdfDatalist = (id) => `<datalist id="${id}">${pdfOnlyNames().map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>`;
+// "name.pdf p.3" ⇄ { file, page }; text that is not that shape stays as it is in the file box
+function splitSpec(v) {
+  const s = String(v ?? "").trim();
+  const m = s.match(/^(.+?\.pdf)(?:\s*p\.(\d+))?$/i);
+  return m ? { file: m[1], page: m[2] ?? "" } : { file: s, page: "" };
+}
+const joinSpec = (file, page) => { const f = String(file ?? "").trim(); const p = String(page ?? "").replace(/[^\d]/g, ""); return f ? (p ? `${f} p.${p}` : f) : ""; };
+const myId = (pre) => `${pre}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+const yearIn = (s) => Number(String(s ?? "").match(/20\d\d/)?.[0]) || new Date().getFullYear();
+
+// problem picker shared by the set editors: search + subject, tap a row to add it.
+// Typing only redraws the list (not the box), so the keyboard and Japanese input stay put.
+function pickerList(pk, taken) {
+  const q = (pk.q ?? "").trim().toLowerCase();
+  const subj = pk.only || pk.subj || "";
+  const words = q.split(/\s+/).filter(Boolean);
+  const list = S.problems.filter((p) => (!subj || p.subject === subj)
+    && words.every((w) => `${p.year} ${p.school} ${p.part} ${p.label} ${UNITS.find((u) => u.id === p.unitId)?.name ?? ""} ${p.exam}`.toLowerCase().includes(w)));
+  const shown = list.slice(0, 40);
+  return `<ul class="pick pk-list">${shown.map((p) => `<li><button type="button" data-pkadd="${esc(p.id)}" ${taken.has(p.id) ? "disabled" : ""}>
+      <span class="due-sub">${SUBJECT_JA[p.subject]}</span><span class="pk-main"><div class="pk-t">${esc(problemTitle(p))}</div>
+      <div class="pk-s">${esc(UNITS.find((u) => u.id === p.unitId)?.name ?? "")}${p.label ? `・${esc(p.label)}` : ""}</div></span>
+      <span class="pk-st ${taken.has(p.id) ? "ok" : ""}">${taken.has(p.id) ? "入れた" : "＋"}</span></button></li>`).join("")
+      || `<li class="pk-s" style="padding:10px 0">${S.problems.length ? "当てはまる問題がないよ" : "まだ問題が1つもないよ。先に「＋ 問題を追加」で入れてね"}</li>`}</ul>
+    ${list.length > shown.length ? `<div class="m12 muted">ほか ${list.length - shown.length}問。言葉を足して絞ってね</div>` : ""}`;
+}
+function pickerHtml(pk, taken) {
+  return `<div class="pk-box">
+    <input class="inp" data-pkq placeholder="大学・年度・単元で探す（例：神奈川 2026 微分）" value="${esc(pk.q ?? "")}">
+    ${pk.only ? "" : `<div class="seg" style="margin:8px 0 4px">${[["", "全部"], ...SUBJECTS.map((x) => [x.id, x.label])].map(([v, l]) => `<button type="button" data-pksubj="${v}" class="${(pk.subj ?? "") === v ? "on" : ""}">${l}</button>`).join("")}</div>`}
+    <div class="pk-res">${pickerList(pk, taken)}</div>
+  </div>`;
+}
+function onPickerInput(t, pk, taken) {
+  if (t.dataset.pkq == null) return false;
+  pk.q = t.value;
+  const box = t.closest(".pk-box")?.querySelector(".pk-res");
+  if (box) box.innerHTML = pickerList(pk, taken);
+  return true;
+}
+function keepScroll(d, fn) { const y = d.scrollTop; fn(); d.scrollTop = y; }
+
+/* --- セット演習（drills） --- */
+const dlgDE = document.getElementById("dlg-drill-edit");
+function drillToRows(d) {
+  const rows = [];
+  (d?.groups ?? []).forEach((g, i) => {
+    if (g.label || g.note || i > 0) rows.push({ t: "h", label: g.label, note: g.note });
+    for (const it of g.items) rows.push({ t: "i", ...it });
+  });
+  return rows;
+}
+function rowsToGroups(rows) {
+  const gs = [];
+  for (const r of rows) {
+    if (r.t === "h") { gs.push({ label: r.label.trim(), note: (r.note ?? "").trim(), items: [] }); continue; }
+    if (!gs.length) gs.push({ label: "", note: "", items: [] });
+    gs[gs.length - 1].items.push({ key: String(r.key ?? "").trim(), title: String(r.title ?? "").trim(), min: Number(r.min) || 0, pid: r.pid ?? "", q: r.q ?? "", a: r.a ?? "" });
+  }
+  return gs.filter((g) => g.items.length || g.label);
+}
+function openDrillEdit(id) {
+  const d = id ? (S.drills ?? []).find((x) => x.id === id) : null;
+  ui.de = { id: d?.id ?? null, name: d?.name ?? "", note: d?.note ?? "", rows: drillToRows(d), pdfs: d?.pdfs ?? [], add: null, pk: { q: "", subj: "" }, pf: {} };
+  renderDrillEdit();
+  if (!dlgDE.open) dlgDE.showModal();
+  dlgDE.scrollTop = 0;
+}
+function renderDrillEdit() {
+  const e = ui.de; if (!e) return;
+  const byId = new Map(S.problems.map((p) => [p.id, p]));
+  const taken = new Set(e.rows.filter((r) => r.pid).map((r) => r.pid));
+  const mv = (i) => `<span class="ed-mv"><button type="button" data-up="${i}" aria-label="上へ" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" data-down="${i}" aria-label="下へ" ${i === e.rows.length - 1 ? "disabled" : ""}>↓</button><button type="button" data-del="${i}" aria-label="外す">${I.x}</button></span>`;
+  const rows = e.rows.map((r, i) => {
+    if (r.t === "h") return `<li class="ed-row ed-h"><input class="inp b" data-r="${i}" data-k="label" placeholder="見出し（例：A 道具ドリル）" value="${esc(r.label)}">
+      <div class="ed-foot"><input class="inp" data-r="${i}" data-k="note" placeholder="見出しのメモ（なくてもOK）" value="${esc(r.note ?? "")}">${mv(i)}</div></li>`;
+    const p = byId.get(r.pid);
+    const where = p ? `${esc(problemTitle(p))}` : [r.q && `問題 ${esc(r.q)}`, r.a && `解答 ${esc(r.a)}`].filter(Boolean).join("・") || "場所なし";
+    return `<li class="ed-row"><div class="ed-it">
+      <input class="inp ed-key" data-r="${i}" data-k="key" placeholder="番号" value="${esc(r.key)}">
+      <input class="inp" data-r="${i}" data-k="title" placeholder="ひとこと（例：部分積分）" value="${esc(r.title)}">
+      <label class="ed-min"><input class="inp" type="number" inputmode="numeric" min="0" data-r="${i}" data-k="min" value="${r.min || ""}" placeholder="—">分</label>
+      </div><div class="ed-foot"><div class="m12 muted ed-where">${p ? "COMPASSの問題：" : r.pid ? "（消した問題）" : "PDF："}${where}</div>${mv(i)}</div></li>`;
+  }).join("");
+  const addBox = e.add === "p" ? pickerHtml(e.pk, taken)
+    : e.add === "pdf" ? `<div class="pk-box">${pdfDatalist("de-pdfs")}
+      <div class="fgrid">
+        <label class="field">ひとこと<input class="inp" data-pf="title" placeholder="例：回転体の体積" value="${esc(e.pf.title ?? "")}"></label>
+        <label class="field">目安（分）<input class="inp" type="number" inputmode="numeric" data-pf="min" value="${esc(e.pf.min ?? "")}"></label>
+      </div>
+      <div class="fpdf" style="margin-top:10px">
+        <label class="field">問題のPDF<input class="inp" list="de-pdfs" data-pf="qf" placeholder="取り込んだPDFから選ぶ" value="${esc(e.pf.qf ?? "")}"></label>
+        <label class="field">ページ<input class="inp" type="number" inputmode="numeric" data-pf="qp" value="${esc(e.pf.qp ?? "")}"></label>
+        <label class="field">解答のPDF<input class="inp" list="de-pdfs" data-pf="af" placeholder="なくてもOK" value="${esc(e.pf.af ?? "")}"></label>
+        <label class="field">ページ<input class="inp" type="number" inputmode="numeric" data-pf="ap" value="${esc(e.pf.ap ?? "")}"></label>
+      </div>
+      <p class="m12 muted" style="margin:6px 0 0">${pdfOnlyNames().length ? "PDFの欄を押すと、この端末に取り込んだPDFの名前が出るよ。" : "PDFがまだ取り込まれてないよ。「バックアップ → 取り込んだPDF・音声」で入れると選べるようになる。"}</p>
+      <div class="sim-actions" style="margin-top:8px"><button type="button" class="btn pri" data-de="pdf-ok">この項目を足す</button></div></div>` : "";
+  keepScroll(dlgDE, () => {
+    dlgDE.innerHTML = `<button type="button" class="dlg-x" data-de="cancel" aria-label="閉じる">${I.x}</button>
+    <h2 class="dlg-title">${e.id ? "セット演習を編集" : "セット演習を作る"}</h2>
+    <p class="dlg-desc">解く順番を決めた問題のまとまり。COMPASSに入っている問題を選ぶと、ホームから1問ずつ開けて「自力で再現」の数が出るよ。まだ登録してない問題は、PDFのページで入れられる。</p>
+    <div class="fstack" style="margin-top:0">
+      <label class="field">セットの名前<input class="inp" data-dn="name" placeholder="例：物理 電磁気の弱点セット" value="${esc(e.name)}"></label>
+      <label class="field">メモ（目的・期限・進め方）<textarea class="inp" rows="2" data-dn="note" placeholder="例：12/20までに全部 自力で再現。1日2問">${esc(e.note)}</textarea></label>
+    </div>
+    <div class="m12 b" style="margin-top:16px">中身 <span class="muted" style="font-weight:400">${e.rows.filter((r) => r.t === "i").length}問</span></div>
+    ${e.rows.length ? `<ul class="ed-list">${rows}</ul>` : `<p class="m13 muted" style="margin:6px 0 0">まだ空っぽ。下のボタンで問題を足してね。</p>`}
+    <div class="seg" style="margin-top:12px">
+      <button type="button" data-de="add-p" class="${e.add === "p" ? "on" : ""}">＋ COMPASSの問題から</button>
+      <button type="button" data-de="add-pdf" class="${e.add === "pdf" ? "on" : ""}">＋ PDFのページで</button>
+      <button type="button" data-de="add-h">＋ 見出し</button>
+    </div>
+    ${addBox}
+    <div class="dlg-actions">
+      ${e.id ? `<button type="button" class="btn ghost danger" data-de="delete">セットを消す</button>` : "<span></span>"}
+      <div class="row-btns"><button type="button" class="btn ghost" data-de="cancel">やめる</button><button type="button" class="btn pri" data-de="save">保存</button></div>
+    </div>`;
+  });
+}
+dlgDE.addEventListener("input", (ev) => {
+  const t = ev.target, e = ui.de; if (!e) return;
+  if (onPickerInput(t, e.pk, new Set(e.rows.filter((r) => r.pid).map((r) => r.pid)))) return;
+  if (t.dataset.dn) e[t.dataset.dn] = t.value;
+  else if (t.dataset.r != null) e.rows[Number(t.dataset.r)][t.dataset.k] = t.value;
+  else if (t.dataset.pf) e.pf[t.dataset.pf] = t.value;
+});
+dlgDE.addEventListener("click", async (ev) => {
+  const e = ui.de; if (!e) return;
+  const b = ev.target.closest("button"); if (!b) return;
+  const nextKey = () => String(e.rows.filter((r) => r.t === "i").length + 1);
+  // keys that are plain 1, 2, 3… follow the new order; hand-made keys like "A3" stay as typed
+  const renumber = () => { const its = e.rows.filter((r) => r.t === "i"); if (its.every((r) => /^\d+$/.test(String(r.key).trim()))) its.forEach((r, k) => { r.key = String(k + 1); }); };
+  const ds = b.dataset;
+  if (ds.up != null || ds.down != null) {
+    const i = Number(ds.up ?? ds.down), j = ds.up != null ? i - 1 : i + 1;
+    if (j < 0 || j >= e.rows.length) return;
+    [e.rows[i], e.rows[j]] = [e.rows[j], e.rows[i]]; renumber(); renderDrillEdit(); return;
+  }
+  if (ds.del != null) { e.rows.splice(Number(ds.del), 1); renumber(); renderDrillEdit(); return; }
+  if (ds.pksubj != null) { e.pk.subj = ds.pksubj; renderDrillEdit(); return; }
+  if (ds.pkadd) {
+    const p = S.problems.find((x) => x.id === ds.pkadd); if (!p) return;
+    e.rows.push({ t: "i", key: nextKey(), title: p.label || UNITS.find((u) => u.id === p.unitId)?.name || "", min: 0, pid: p.id, q: "", a: "" });
+    renderDrillEdit(); toast(`${problemTitle(p)} を足したよ`); return;
+  }
+  switch (ds.de) {
+    case "cancel": dlgDE.close(); break;
+    case "add-p": e.add = e.add === "p" ? null : "p"; renderDrillEdit(); break;
+    case "add-pdf": e.add = e.add === "pdf" ? null : "pdf"; renderDrillEdit(); break;
+    case "add-h": e.rows.push({ t: "h", label: "", note: "" }); renderDrillEdit(); dlgDE.querySelectorAll(".ed-h input.b")[dlgDE.querySelectorAll(".ed-h input.b").length - 1]?.focus(); break;
+    case "pdf-ok": {
+      const q = joinSpec(e.pf.qf, e.pf.qp), a = joinSpec(e.pf.af, e.pf.ap);
+      if (!q) { toast("問題のPDFを入れてね", "err"); return; }
+      e.rows.push({ t: "i", key: nextKey(), title: (e.pf.title ?? "").trim(), min: Number(e.pf.min) || 0, pid: "", q, a });
+      e.pf = {}; renderDrillEdit(); toast("足したよ"); break;
+    }
+    case "delete": {
+      if (!(await askConfirm(`「${e.name || "このセット"}」を消す？\n中の問題とその記録は消えないよ。セットのまとまりだけがなくなる。`, "消す"))) return;
+      S.drills = (S.drills ?? []).filter((x) => x.id !== e.id);
+      S.log = [logEntry(`セット演習「${e.name}」を消した`), ...S.log].slice(0, 50);
+      ui.de = null; dlgDE.close(); commit(); toast("セットを消しました"); break;
+    }
+    case "save": {
+      const name = e.name.trim();
+      if (!name) { toast("セットの名前を入れてね", "err"); dlgDE.querySelector("[data-dn=name]")?.focus(); return; }
+      const groups = rowsToGroups(e.rows);
+      if (!groups.some((g) => g.items.length)) { toast("問題を1つ以上足してね", "err"); return; }
+      const old = (S.drills ?? []).find((x) => x.id === e.id);
+      const d = { id: e.id ?? myId("my-set"), name, note: e.note.trim(), order: old?.order ?? Math.max(0, ...(S.drills ?? []).map((x) => x.order || 0)) + 1, pdfs: e.pdfs ?? [], groups };
+      const m = new Map((S.drills ?? []).map((x) => [x.id, x])); m.set(d.id, d); S.drills = [...m.values()];
+      S.log = [logEntry(`セット演習「${name}」を${old ? "更新" : "作成"}（${groups.reduce((n, g) => n + g.items.length, 0)}問）`), ...S.log].slice(0, 50);
+      ui.drillOpen = d.id; ui.de = null; dlgDE.close(); commit(); toast(old ? "セットを更新しました" : "セットを作りました");
+    }
+  }
+});
+closeOnBackdrop(dlgDE);
+
+/* --- 通し演習（exams） --- */
+const dlgXE = document.getElementById("dlg-exam-edit");
+const PART_DEF = { math: ["数学", 90], physics: ["物理", 60], english: ["英語", 60] };
+function openExamEdit(id) {
+  const x = id ? (S.exams ?? []).find((v) => v.id === id) : null;
+  ui.xe = x ? JSON.parse(JSON.stringify(x)) : { id: null, school: "", name: "", note: "", order: 0, parts: [{ subject: "math", label: "数学", minutes: 90, range: "", q: "", a: "" }] };
+  renderExamEdit();
+  if (!dlgXE.open) dlgXE.showModal();
+  dlgXE.scrollTop = 0;
+}
+function renderExamEdit() {
+  const x = ui.xe; if (!x) return;
+  const schools = examSchools();
+  keepScroll(dlgXE, () => {
+    dlgXE.innerHTML = `<button type="button" class="dlg-x" data-xe="cancel" aria-label="閉じる">${I.x}</button>
+    <h2 class="dlg-title">${x.id ? "通し演習の回を編集" : "通し演習の回を追加"}</h2>
+    <p class="dlg-desc">1回分の試験（例：神奈川大 2027 2/6）を入れると、ホームの通し演習に出て、時間を計って点数を記録できるよ。PDFは先に「バックアップ → 取り込んだPDF・音声」で入れておくと選べる。</p>
+    ${pdfDatalist("xe-pdfs")}<datalist id="xe-schools">${schools.map((s) => `<option value="${esc(s)}"></option>`).join("")}</datalist>
+    <div class="fgrid">
+      <label class="field">大学<input class="inp" list="xe-schools" data-xf="school" placeholder="例：神奈川大" value="${esc(x.school)}"></label>
+      <label class="field">回の名前<input class="inp" data-xf="name" placeholder="例：2027 2/6" value="${esc(x.name)}"></label>
+    </div>
+    <label class="field" style="margin-top:12px">メモ（なくてもOK）<textarea class="inp" rows="2" data-xf="note" placeholder="例：本番と同じ順番で。英語は会話から">${esc(x.note)}</textarea></label>
+    ${x.parts.map((p, i) => `<section class="ex-part">
+      <div class="ex-head"><span class="ex-sub">科目 ${i + 1}</span>${x.parts.length > 1 ? `<button type="button" class="btn ghost danger" style="height:30px;padding:0 10px" data-xdel="${i}">この科目を外す</button>` : ""}</div>
+      <div class="fgrid" style="margin-top:8px">
+        <label class="field">科目<select class="inp" data-xp="${i}" data-k="subject">${SUBJECTS.map((s) => `<option value="${s.id}" ${p.subject === s.id ? "selected" : ""}>${s.label}</option>`).join("")}</select></label>
+        <label class="field">表示名<input class="inp" data-xp="${i}" data-k="label" value="${esc(p.label)}"></label>
+        <label class="field">時間（分）<input class="inp" type="number" inputmode="numeric" min="1" max="300" data-xp="${i}" data-k="minutes" value="${p.minutes}"></label>
+        <label class="field">範囲（なくてもOK）<input class="inp" data-xp="${i}" data-k="range" placeholder="例：数III含む" value="${esc(p.range)}"></label>
+      </div>
+      <label class="field" style="margin-top:10px">問題のPDF<input class="inp" list="xe-pdfs" data-xp="${i}" data-k="q" placeholder="取り込んだPDFから選ぶ（ページは「 p.3」を後ろに）" value="${esc(p.q)}"></label>
+      <label class="field" style="margin-top:10px">解答のPDF<input class="inp" list="xe-pdfs" data-xp="${i}" data-k="a" placeholder="なくてもOK" value="${esc(p.a)}"></label>
+    </section>`).join("")}
+    <div class="seg" style="margin-top:12px">${SUBJECTS.map((s) => `<button type="button" data-xadd="${s.id}">＋ ${s.label}を足す</button>`).join("")}</div>
+    <div class="dlg-actions">
+      ${x.id ? `<button type="button" class="btn ghost danger" data-xe="delete">この回を消す</button>` : "<span></span>"}
+      <div class="row-btns"><button type="button" class="btn ghost" data-xe="cancel">やめる</button><button type="button" class="btn pri" data-xe="save">保存</button></div>
+    </div>`;
+  });
+}
+dlgXE.addEventListener("input", (ev) => {
+  const t = ev.target, x = ui.xe; if (!x) return;
+  if (t.dataset.xf) x[t.dataset.xf] = t.value;
+  else if (t.dataset.xp != null) {
+    const p = x.parts[Number(t.dataset.xp)], k = t.dataset.k;
+    if (k === "minutes") p.minutes = Math.min(300, Math.max(1, Number(t.value) || 60));
+    else if (k === "subject") {
+      const wasDef = p.label === PART_DEF[p.subject][0];
+      p.subject = t.value;
+      if (wasDef || !p.label) { p.label = PART_DEF[t.value][0]; p.minutes = PART_DEF[t.value][1]; renderExamEdit(); }
+    } else p[k] = t.value;
+  }
+});
+dlgXE.addEventListener("click", async (ev) => {
+  const x = ui.xe; if (!x) return;
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.xadd) { const [label, minutes] = PART_DEF[b.dataset.xadd]; x.parts.push({ subject: b.dataset.xadd, label, minutes, range: "", q: "", a: "" }); renderExamEdit(); return; }
+  if (b.dataset.xdel != null) { x.parts.splice(Number(b.dataset.xdel), 1); renderExamEdit(); return; }
+  const a = b.dataset.xe;
+  if (a === "cancel") dlgXE.close();
+  else if (a === "delete") {
+    const n = examRecs(x.id).length;
+    if (!(await askConfirm(`「${x.school} ${x.name}」を消す？\n${n ? `この回の記録${n}件は消さずに残しておくよ（同じ名前で入れ直すと、また見えるようになる）。` : ""}`, "消す"))) return;
+    S.exams = (S.exams ?? []).filter((v) => v.id !== x.id);
+    S.log = [logEntry(`通し演習「${x.school} ${x.name}」を消した`), ...S.log].slice(0, 50);
+    ui.xe = null; dlgXE.close(); if (dlgE.open) dlgE.close(); commit(); toast("消しました");
+  } else if (a === "save") {
+    const school = x.school.trim(), name = x.name.trim();
+    if (!school || !name) { toast("大学と回の名前を入れてね", "err"); return; }
+    if (!x.parts.length) { toast("科目を1つ以上入れてね", "err"); return; }
+    // same school + name as an exam already deleted: reuse its id so its records come back
+    const id = x.id ?? (`my-ex-${school}-${name}`.replace(/\s+/g, "_"));
+    const old = (S.exams ?? []).find((v) => v.id === id);
+    if (!x.id && old) { toast("同じ大学・回の名前がもうあるよ", "err"); return; }
+    const sameSchool = (S.exams ?? []).filter((v) => v.school === school);
+    const order = x.id ? x.order : sameSchool.length ? Math.max(...sameSchool.map((v) => v.order || 0)) + 0.01 : Math.max(0, ...(S.exams ?? []).map((v) => v.order || 0)) + 1;
+    const ex = { id, school, name, note: x.note.trim(), order,
+      parts: x.parts.map((p) => ({ subject: p.subject, label: p.label.trim() || PART_DEF[p.subject][0], minutes: p.minutes, range: p.range.trim(), q: p.q.trim(), a: p.a.trim(), ...(p.audio ? { audio: p.audio } : {}) })) };
+    const m = new Map((S.exams ?? []).map((v) => [v.id, v])); m.set(id, ex); S.exams = [...m.values()];
+    S.log = [logEntry(`通し演習「${school} ${name}」を${x.id ? "更新" : "追加"}`), ...S.log].slice(0, 50);
+    ui.examSchool = school; ui.xe = null; dlgXE.close(); commit();
+    if (dlgE.open) openExam(id);
+    toast(x.id ? "更新しました" : "追加しました");
+  }
+});
+closeOnBackdrop(dlgXE);
+
+/* --- 複合セット（sets）を自分で: 解く問題を選んで、時間を決めて一気に解く --- */
+const dlgSE = document.getElementById("dlg-set-edit");
+function openSetEdit(id, subject, minutes) {
+  const s = id ? (S.sets ?? []).find((v) => v.id === id) : null;
+  ui.se = s ? { ...s, ids: [...s.ids] } : { id: null, name: "", subject: subject ?? "math", minutes: minutes ?? 40, print: "", answer: "", ids: [], own: true };
+  ui.se.pk = { q: "", subj: "", only: ui.se.subject };
+  renderSetEdit();
+  if (!dlgSE.open) dlgSE.showModal();
+  dlgSE.scrollTop = 0;
+}
+function renderSetEdit() {
+  const s = ui.se; if (!s) return;
+  s.pk.only = s.subject;
+  const byId = new Map(S.problems.map((p) => [p.id, p]));
+  keepScroll(dlgSE, () => {
+    dlgSE.innerHTML = `<button type="button" class="dlg-x" data-se="cancel" aria-label="閉じる">${I.x}</button>
+    <h2 class="dlg-title">${s.id ? "複合セットを編集" : "複合セットを自分で作る"}</h2>
+    <p class="dlg-desc">単元バラバラの問題を数問選んで、時間を決めて一気に解くセット。プリントがなくても、問題ごとのPDFのページから解けるよ。おすすめは「前に×だった問題＋まだ解いてない問題」を混ぜること。</p>
+    <label class="field">セットの名前<input class="inp" data-sf="name" placeholder="例：自作 数学40分 1" value="${esc(s.name)}"></label>
+    <div class="m12" style="margin-top:12px">科目</div>
+    <div class="seg">${[["math", "数学"], ["physics", "物理"]].map(([v, l]) => `<button type="button" data-ssubj="${v}" class="${s.subject === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="m12">時間</div>
+    <div class="seg">${[20, 40, 60].map((v) => `<button type="button" data-smin="${v}" class="${s.minutes === v ? "on" : ""}">${v}分</button>`).join("")}</div>
+    <div class="m12 b" style="margin-top:8px">選んだ問題 <span class="muted" style="font-weight:400">${s.ids.length}問</span></div>
+    ${s.ids.length ? `<ul class="ed-list">${s.ids.map((id, i) => { const p = byId.get(id); return `<li class="ed-row"><div class="m13"><span class="num">${i + 1}</span> ${p ? esc(problemTitle(p)) : "（消した問題）"}</div>
+      <span class="ed-mv"><button type="button" data-up="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" data-down="${i}" ${i === s.ids.length - 1 ? "disabled" : ""}>↓</button><button type="button" data-del="${i}">${I.x}</button></span></li>`; }).join("")}</ul>`
+      : `<p class="m13 muted" style="margin:6px 0 0">下の一覧から押して足してね。</p>`}
+    <div class="m12 b" style="margin-top:14px">COMPASSの${SUBJECT_JA[s.subject]}の問題から選ぶ</div>
+    ${pickerHtml(s.pk, new Set(s.ids))}
+    <div class="dlg-actions">
+      ${s.id ? `<button type="button" class="btn ghost danger" data-se="delete">セットを消す</button>` : "<span></span>"}
+      <div class="row-btns"><button type="button" class="btn ghost" data-se="cancel">やめる</button><button type="button" class="btn pri" data-se="save">保存</button></div>
+    </div>`;
+  });
+}
+dlgSE.addEventListener("input", (ev) => {
+  const t = ev.target, s = ui.se; if (!s) return;
+  if (onPickerInput(t, s.pk, new Set(s.ids))) return;
+  if (t.dataset.sf) s[t.dataset.sf] = t.value;
+});
+dlgSE.addEventListener("click", async (ev) => {
+  const s = ui.se; if (!s) return;
+  const b = ev.target.closest("button"); if (!b) return;
+  const ds = b.dataset;
+  if (ds.up != null || ds.down != null) {
+    const i = Number(ds.up ?? ds.down), j = ds.up != null ? i - 1 : i + 1;
+    if (j < 0 || j >= s.ids.length) return;
+    [s.ids[i], s.ids[j]] = [s.ids[j], s.ids[i]]; renderSetEdit(); return;
+  }
+  if (ds.del != null) { s.ids.splice(Number(ds.del), 1); renderSetEdit(); return; }
+  if (ds.ssubj) {
+    if (s.ids.length && ds.ssubj !== s.subject && !(await askConfirm("科目を変えると、選んだ問題は外れるよ\n変える？", "変える"))) return;
+    if (ds.ssubj !== s.subject) s.ids = [];
+    s.subject = ds.ssubj; renderSetEdit(); return;
+  }
+  if (ds.smin) { s.minutes = Number(ds.smin); renderSetEdit(); return; }
+  if (ds.pkadd) { s.ids.push(ds.pkadd); renderSetEdit(); return; }
+  if (ds.se === "cancel") dlgSE.close();
+  else if (ds.se === "delete") {
+    if (!(await askConfirm(`「${s.name || "このセット"}」を消す？\n中の問題とその記録は消えないよ。`, "消す"))) return;
+    S.sets = (S.sets ?? []).filter((v) => v.id !== s.id);
+    ui.se = null; ui.setOpen = null; dlgSE.close(); commit(); if (dlgX.open) openRandom(); toast("セットを消しました");
+  } else if (ds.se === "save") {
+    const name = s.name.trim() || `自作 ${SUBJECT_JA[s.subject]}${s.minutes}分 ${(S.sets ?? []).filter((v) => v.own).length + 1}`;
+    if (!s.ids.length) { toast("問題を1つ以上選んでね", "err"); return; }
+    const set = { id: s.id ?? myId("my-fukugo"), name, subject: s.subject, minutes: s.minutes, print: s.print ?? "", answer: s.answer ?? "", ids: s.ids, own: true };
+    const m = new Map((S.sets ?? []).map((v) => [v.id, v])); m.set(set.id, set); S.sets = [...m.values()];
+    S.randomOpts = { ...rndOpts(), fsubj: set.subject, fmin: set.minutes };
+    S.log = [logEntry(`複合セット「${name}」を${s.id ? "更新" : "作成"}（${set.ids.length}問）`), ...S.log].slice(0, 50);
+    ui.se = null; dlgSE.close(); commit(); if (dlgX.open) openRandom(); toast(s.id ? "セットを更新しました" : "セットを作りました");
+  }
+});
+closeOnBackdrop(dlgSE);
+
+/* --- 使い方（AIなしで回す手順） --- */
+const dlgH = document.getElementById("dlg-help");
+function openHelp() {
+  dlgH.innerHTML = `<button type="button" class="dlg-x" data-hp="cancel" aria-label="閉じる">${I.x}</button>
+  <h2 class="dlg-title">使い方（AIなしで回す）</h2>
+  <p class="dlg-desc">このアプリはAIなしで全部動くよ。問題の登録も、セット作りも、記録も、ぜんぶ手でできる。やることはずっと同じで「過去問・参考書を解く → できなかった所だけ入れる → 何も見ずに解き直す」。</p>
+  <div class="help">
+    <details open><summary>1. 毎日の回し方</summary><ol>
+      <li><b>解く</b>：過去問・参考書・複合セット・セット演習を、時間を決めて一気に。答え合わせは解答（赤本・解答PDF）で。</li>
+      <li><b>×とヒントだけ入れる</b>：できた問題は入れなくていい。「＋ 問題を追加」で科目・単元・年度・大学・大問。</li>
+      <li><b>理解する</b>：解説と参考書の同じ単元を読んで、「何が分かれば解けるか」を自分の言葉で1〜2行書く。</li>
+      <li><b>何も見ずに解き直す</b>：白紙から解けたら「自力で再現できた」。3日後・2週間後にホームの「今日の復習」に出る。</li>
+      <li><b>類題</b>：同じ「解法の型」を付けた別の問題で、初見で使えるか確かめる。</li>
+    </ol></details>
+    <details><summary>2. 新しい年の過去問を入れる</summary><ol>
+      <li>大学のサイト・赤本などで問題と解答のPDFを手に入れる。</li>
+      <li>「バックアップ → 取り込んだPDF・音声」でPDFをこの端末に入れる（ファイル名は分かりやすく、例 <code>神奈川大_2027_0206_数学_問題.pdf</code>）。</li>
+      <li>ホームの通し演習で「＋ 回を追加」：大学・回の名前・科目ごとの時間・問題と解答のPDF。</li>
+      <li>本番の時間で解いて、点数を「72/100」の形で記録。</li>
+      <li>通し演習の画面の「できなかった大問を追加」で、×の大問をそのまま登録（大学・科目が入った状態で開く）。</li>
+    </ol></details>
+    <details><summary>3. 問題を1問登録する</summary><ul>
+      <li>「＋ 問題を追加」。必須は年度・大学・大問の3つだけ。</li>
+      <li>「問題のPDF」「解答のPDF」に取り込んだPDFとページを入れると、問題画面からすぐ開ける。</li>
+      <li>単元は一番近いものでOK。迷ったら、参考書でその問題が載っている章に合わせる。</li>
+      <li>「結果メモ」に日付と詰まった所（例 <code>12/3 (2)の置換が出なかった</code>）。</li>
+    </ul></details>
+    <details><summary>4. セットを自分で作る</summary><ul>
+      <li><b>セット演習</b>（ホーム）：「＋ 作る」。苦手な単元の問題を順番に並べる。見出しで「A 道具」「B 本番レベル」のように分けられる。まだ登録してない問題はPDFのページで足せる。</li>
+      <li><b>複合セット</b>（複合プリントの画面）：「＋ 自分で作る」。数学か物理、20・40・60分を決めて、単元バラバラに数問。前に×だった問題を半分くらい混ぜるのがおすすめ。</li>
+    </ul></details>
+    <details><summary>5. AIがやっていたことの代わり</summary><ul>
+      <li><b>採点</b> → 解答・赤本で自分で。途中式の考え方が合っていれば○、最後だけ違ったら「結果メモ」に書いて○。</li>
+      <li><b>解説</b> → 参考書（解法のセオリー・チャート・物理教室など）の同じ単元。問題画面の「参考書逆引き」に書名とページを残す。</li>
+      <li><b>問題選び</b> → ホームの「今日の問題」と「今日の復習」。週3くらい通し演習。</li>
+      <li><b>単語の意味</b> → 英語の「調べる」はネットの辞書を使う（AIではない）。つながらない時は紙の辞書で単熟語帳に手で入れる。</li>
+    </ul></details>
+    <details><summary>6. 記録を守る</summary><ul>
+      <li>記録はこの端末のブラウザの中だけ。<b>週1で「バックアップ → 書き出し」</b>して、ファイルアプリやiCloudに保存。</li>
+      <li>端末を変えた時や記録が消えた時は「データを読み込む」でそのファイルを選ぶ。</li>
+      <li>PDFと書き込み（ノート）はバックアップに入らないので、元のPDFは別に取っておく。</li>
+      <li>アプリは <code>yudukik0715-stack.github.io/study-compass/</code>。ホーム画面に追加しておくと開きやすい。</li>
+    </ul></details>
+  </div>
+  <div class="sim-actions"><button class="btn pri" data-hp="cancel">閉じる</button></div>`;
+  if (!dlgH.open) dlgH.showModal();
+  dlgH.scrollTop = 0;
+}
+dlgH.addEventListener("click", (e) => { if (e.target.closest("[data-hp=cancel]")) dlgH.close(); });
+closeOnBackdrop(dlgH);
+
 /* ---------- events ---------- */
 app.addEventListener("click", (e) => {
   const t = e.target.closest("[data-act]");
@@ -3148,6 +3617,10 @@ app.addEventListener("click", (e) => {
     case "subject": S.subject = id; S.view = { kind: "detail" }; commit(); break;
     case "home": S.view = { kind: "home" }; ui.sheet = false; commit(); break;
     case "exam": render(); openExam(id); break;
+    case "exam-new": render(); openExamEdit(null); break;
+    case "drill-new": render(); openDrillEdit(null); break;
+    case "drill-edit": render(); openDrillEdit(id); break;
+    case "help": render(); openHelp(); break;
     case "fukugo": S.randomOpts = { ...rndOpts(), mode: "sets" }; render(); openRandom(); break;
     case "theme": S.theme = id; commit(); break;
     case "export": render(); exportData(); break;
