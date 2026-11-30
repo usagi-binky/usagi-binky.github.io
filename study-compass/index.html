@@ -1242,8 +1242,8 @@ function examsHome() {
     const last = recs.length ? recs[recs.length - 1].at : 0;
     return `<details class="ex-tile" ${ui.examSchool === sc ? "open" : ""} data-school="${esc(sc)}">
       <summary><div class="ex-tile-h"><b>${esc(sc)}</b><span class="m12 muted">${last ? `最後 ${mdTxt(last)}` : "まだ"}</span></div>
-        <div class="ex-nums"><span><b>${done}</b>/${l.length}回分</span><span>解き直し <b>${redo}</b>回</span></div>
-        ${scores ? `<div class="ex-scs">${scores}</div>` : `<div class="m12 muted" style="margin-top:6px">点数は「72/100」の形で記録すると％で出るよ</div>`}
+        ${recs.length ? `<div class="ex-nums"><span><b>${done}</b>/${l.length}回分</span>${redo ? `<span>解き直し <b>${redo}</b>回</span>` : ""}</div>` : `<div class="m12 muted" style="margin-top:4px">${l.length}回分</div>`}
+        ${scores ? `<div class="ex-scs">${scores}</div>` : recs.length ? `<div class="m12 muted" style="margin-top:6px">点数は「72/100」の形で記録すると％で出るよ</div>` : ""}
         <div class="m11 txt-primary" style="margin-top:6px">回を選ぶ ▾</div></summary>
       <ul class="pick">${l.map((x) => {
         const rs = examRecs(x.id);
@@ -1256,11 +1256,11 @@ function examsHome() {
   }).join("");
   return `<section class="h-card ex-dash">
     <div class="h-card-t">通し演習 <span class="m12 muted">本番の時間で1回分を通して解く</span></div>
-    <div class="ex-stats">
+    ${all.length ? `<div class="ex-stats">
       <div><span class="m12 muted">解いた回</span><b>${doneN}<small> / ${ex.length}</small></b></div>
       <div><span class="m12 muted">この7日</span><b>${week}<small>回 ・ 目安3</small></b></div>
-      <div class="${unfiled.length ? "warn" : ""}"><span class="m12 muted">×が未登録</span><b>${unfiledEx.length}<small>回分</small></b></div>
-    </div>
+      ${unfiledEx.length ? `<div class="warn"><span class="m12 muted">×が未登録</span><b>${unfiledEx.length}<small>回分</small></b></div>` : ""}
+    </div>` : `<p class="m13 muted" style="margin:6px 0 0">1回分解いて記録すると、ここに解いた回と点数の変化が出るよ。</p>`}
     ${unfiledEx.length ? `<div class="ex-unf m12">できなかった大問をまだCOMPASSに入れてない回：${unfiledEx.map((x) => `<button class="link-primary" data-act="exam" data-id="${esc(x.id)}">${esc(x.school)} ${esc(x.name)}</button>`).join("、")}</div>` : ""}
     <div class="ex-tiles">${tiles}</div>
   </section>`;
@@ -1308,8 +1308,8 @@ function drillsHome() {
         <div class="pk-s dr-pdfs" style="margin:2px 0 0">${[it.min ? `<span>${it.min}分</span>` : "", it.q && pdfBtn("問題", it.q), it.a && pdfBtn("解答", it.a)].filter(Boolean).join("")}</div></span></div></li>`;
     };
     return `<details class="ex-tile dr-set" ${ui.drillOpen === d.id ? "open" : ""} data-drill="${esc(d.id)}">
-      <summary><div class="ex-tile-h"><b>${esc(d.name)}</b><span class="m12 muted">自力で再現 ${ok}/${items.length}</span></div>
-        <div class="dr-bar"><i style="width:${pct}%"></i></div>
+      <summary><div class="ex-tile-h"><b>${esc(d.name)}</b><span class="m12 muted">${ok ? `自力で再現 ${ok}/${items.length}` : `${items.length}問`}</span></div>
+        ${ok ? `<div class="dr-bar"><i style="width:${pct}%"></i></div>` : ""}
         ${d.note ? `<div class="m12 muted" style="margin-top:6px;white-space:pre-line">${esc(d.note)}</div>` : ""}
         <div class="m11 txt-primary" style="margin-top:6px">問題を開く ▾</div></summary>
       ${d.pdfs.length ? `<div class="dr-pdfs"><span class="muted">PDF</span>${d.pdfs.map((f) => pdfBtn(f.label, f.file)).join("")}</div>` : ""}
