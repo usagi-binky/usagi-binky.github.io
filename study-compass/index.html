@@ -432,6 +432,43 @@ button.logo { background: none; border: 0; padding: 0; cursor: pointer; color: i
 .h-guides summary { cursor: pointer; font-size: 14px; font-weight: 500; }
 .h-guides .guides { margin-top: 8px; }
 
+.h-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.h-big { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 20px; border-radius: 16px; border: 0; background: var(--primary); color: #fff; cursor: pointer; text-align: left; min-height: 104px; }
+.h-big:nth-child(2) { background: var(--primary-strong); }
+.h-big.off { background: var(--border); color: inherit; cursor: default; }
+.h-big-k { font-size: 12px; font-weight: 600; opacity: .85; letter-spacing: .04em; }
+.h-big b { font-size: 19px; line-height: 1.3; }
+.h-big .m12 { color: #fff; opacity: .92; }
+.h-minis { display: flex; flex-wrap: wrap; gap: 8px; }
+.h-mini { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card, #fff); cursor: pointer; font-size: 12px; color: inherit; }
+.h-mini b { font-size: 13px; }
+.ex-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.ex-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.ex-stats b { font-size: 30px; line-height: 1.1; color: var(--primary-strong); }
+.ex-stats small { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+.ex-stats .warn { background: color-mix(in srgb, #d97706 12%, transparent); }
+.ex-stats .warn b { color: #b45309; }
+.ex-unf { margin-top: 8px; line-height: 1.8; }
+.ex-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; align-items: start; }
+.ex-tile { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.ex-tile[open] { grid-column: 1 / -1; }
+.ex-tile summary { list-style: none; cursor: pointer; }
+.ex-tile summary::-webkit-details-marker { display: none; }
+.ex-tile-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ex-tile-h b { font-size: 16px; }
+.ex-nums { display: flex; gap: 14px; margin-top: 4px; font-size: 13px; }
+.ex-nums b { font-size: 20px; color: var(--primary-strong); }
+.ex-scs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin-top: 8px; }
+.ex-sc { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 5%, transparent); font-size: 12px; }
+.ex-sc b { font-size: 26px; line-height: 1.15; color: var(--primary-strong); }
+.ex-sc b small { font-size: 13px; }
+.ex-sc .up { color: var(--success, #16a34a); }
+.ex-sc .down { color: #b45309; }
+.ex-tag { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); }
+.ex-filed { display: inline-block; margin-left: 6px; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent); border: 0; }
+button.ex-filed.no { background: color-mix(in srgb, #d97706 15%, transparent); color: #92400e; cursor: pointer; }
+@media (max-width: 520px) { .ex-stats b { font-size: 22px; } .h-big b { font-size: 17px; } }
+
 /* 通し演習 */
 .ex-part { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
 .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -802,7 +839,7 @@ function topbar(D) {
   const done = all.filter((id) => pickDone(id, t)).length;
   return `<div class="topbar"><div class="tb-pick">
       <button class="tb-btn" data-act="today">今日の問題${all.length ? `<span class="n">${done}/${all.length}</span>` : ""}</button>
-      <button class="tb-btn" data-act="random">ランダム演習</button>
+      <button class="tb-btn" data-act="fukugo">複合プリント</button>
       ${S.subject === "english" ? `<button class="tb-btn" data-act="words">単熟語帳${S.words.length ? `<span class="n">${S.words.length}</span>` : ""}</button>` : ""}
     </div>${left}<button class="link-muted" data-act="reflect">見直し</button><button class="link-primary" data-act="add">＋ 追加</button></div>`;
 }
@@ -1070,19 +1107,6 @@ function homeView() {
   const soon = S.problems.filter((p) => { const n = nextReview(p); return n !== null && !isDue(p, now) && dayStart(n) - dayStart(now) <= 3 * DAY; })
     .sort((a, b) => nextReview(a) - nextReview(b));
   const reflectDays = Math.floor((dayStart(now) - dayStart(S.lastReflect)) / DAY);
-  const subj = SUBJECTS.map((x) => {
-    const ps = S.problems.filter((p) => p.subject === x.id);
-    const units = UNITS.filter((u) => u.subject === x.id);
-    const pct = coverage(units, S.problems);
-    const solved = ps.filter((p) => p.step1).length;
-    const dueN = ps.filter((p) => isDue(p, now)).length;
-    return `<button class="h-subj" data-act="subject" data-id="${x.id}">
-      <div class="h-subj-top"><span class="h-subj-name">${x.label}</span>${dueN ? `<span class="h-badge">復習 ${dueN}</span>` : ""}</div>
-      <div class="h-bar"><div style="width:${pct}%"></div></div>
-      <div class="m12">単元網羅率 <b class="txt-primary">${pct}%</b></div>
-      <div class="m11 muted" style="margin-top:2px">${ps.length}問 ・ 自力で再現 ${solved} ・ まだ ${ps.length - solved}</div>
-    </button>`;
-  }).join("");
   const row = (p, tail) => `<li><button data-act="select" data-id="${esc(p.id)}">
       <span><span class="due-sub">${SUBJECT_JA[p.subject]}</span>${esc(problemTitle(p))}</span><span class="m11">${tail}</span></button></li>`;
   const gs = S.guides ?? [];
@@ -1090,6 +1114,13 @@ function homeView() {
   const chip = (g) => g.file && pdfStored(g.file)
     ? `<button class="guide-chip" data-act="pdf" data-file="${esc(g.file)}" data-page="">${esc(g.title)}</button>`
     : `<a class="guide-chip" href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.title)} ↗</a>`;
+  const subjMini = SUBJECTS.map((x) => {
+    const ps = S.problems.filter((p) => p.subject === x.id);
+    const pct = coverage(UNITS.filter((u) => u.subject === x.id), S.problems);
+    const dueN = ps.filter((p) => isDue(p, now)).length;
+    return `<button class="h-mini" data-act="subject" data-id="${x.id}"><b>${x.label}</b><span>網羅 ${pct}%</span>${dueN ? `<span class="h-badge">復習 ${dueN}</span>` : ""}</button>`;
+  }).join("");
+  const nx = nextExam();
   return `
   <section class="h-hero">
     <div>
@@ -1103,6 +1134,15 @@ function homeView() {
       <button class="btn pri" data-act="today">${all.length && done >= all.length ? "見る" : "はじめる"}</button>
     </div>
   </section>
+  <section class="h-main">
+    ${nx ? `<button class="h-big" data-act="exam" data-id="${esc(nx.id)}"><span class="h-big-k">通し演習</span>
+      <b>次は ${esc(nx.school)} ${esc(nx.name)}</b>
+      <span class="m12">${nx.parts.map((p) => `${esc(p.label)} ${p.minutes}分`).join("・")}</span></button>`
+      : `<div class="h-big off"><span class="h-big-k">通し演習</span><b>通し演習のデータがまだありません</b></div>`}
+    <button class="h-big" data-act="fukugo"><span class="h-big-k">複合プリント</span>
+      <b>20・40・60分でまとめて解く</b><span class="m12">単元バラバラの数問を1枚で</span></button>
+  </section>
+  ${examsHome()}
   ${reflectDays >= REFLECT_EVERY ? `<section class="notice"><div><div class="notice-t">週1の見直しの日です</div>
     <div class="m12" style="margin-top:2px">この1週間の勉強が目標に向いていたか確かめよう</div></div>
     <button class="btn pri" data-act="reflect">見直す</button></section>` : ""}
@@ -1112,20 +1152,10 @@ function homeView() {
       : `<p class="m13 muted" style="margin:6px 0 0">今日の復習はないよ。${soon.length ? "近いうちに出る復習は下のとおり。" : ""}</p>`}
     ${soon.length ? `<div class="m12 b" style="margin-top:14px">3日以内に出る復習</div><ul class="due">${soon.map((p) => row(p, `${mdTxt(nextReview(p))}`)).join("")}</ul>` : ""}
   </section>
-  <section>
-    <div class="h-sec-t">科目</div>
-    <div class="h-subjs">${subj}</div>
+  <section class="h-acts">
+    <button class="h-act" data-act="words"><b>単熟語帳</b><span class="m11 muted">${S.words.length ? `${S.words.length}語` : "英語の単語・熟語"}</span></button>
+    <button class="h-act" data-act="add"><b>＋ 問題を追加</b><span class="m11 muted">できなかった問題を記録</span></button>
   </section>
-  <section>
-    <div class="h-sec-t">すぐ始める</div>
-    <div class="h-acts">
-      <button class="h-act" data-act="fukugo"><b>複合プリント</b><span class="m11 muted">時間を決めてまとめて解く</span></button>
-      <button class="h-act" data-act="random"><b>ランダム演習</b><span class="m11 muted">単元バラバラに1問ずつ</span></button>
-      <button class="h-act" data-act="words"><b>単熟語帳</b><span class="m11 muted">${S.words.length ? `${S.words.length}語` : "英語の単語・熟語"}</span></button>
-      <button class="h-act" data-act="add"><b>＋ 問題を追加</b><span class="m11 muted">できなかった問題を記録</span></button>
-    </div>
-  </section>
-  ${examsHome()}
   ${gBy.length ? `<section class="h-card">
     <div class="h-card-t">解説ページ <span class="m12 muted">${gs.length}本</span></div>
     ${gBy.map(([x, l]) => `<details class="h-guides"><summary>${x.label} <span class="muted">${l.length}本</span></summary><div class="guides">${l.map(chip).join("")}</div></details>`).join("")}
@@ -1134,6 +1164,10 @@ function homeView() {
     <div class="h-card-t">最近の記録</div>
     ${S.log.length === 0 ? `<p class="m13 muted" style="margin:6px 0 0">まだ記録がありません。</p>` :
       `<ul class="log">${S.log.slice(0, 5).map((l) => `<li><span class="t">${esc(l.text)}</span><span class="a">${relTime(l.at, now)}</span></li>`).join("")}</ul>`}
+  </section>
+  <section>
+    <div class="h-sec-t m12 muted">科目</div>
+    <div class="h-minis">${subjMini}</div>
   </section>`;
 }
 
@@ -1154,21 +1188,71 @@ function mergeExams(list) {
   return ok.length;
 }
 const examRecs = (id) => S.examLog?.[id] ?? [];
+// "72/100" → 72 (percent). A bare number has no full mark, so it gets no percent.
+function scorePct(t) {
+  const m = String(t ?? "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).match(/(\d+(?:\.\d+)?)\s*[\/／]\s*(\d+(?:\.\d+)?)/);
+  if (!m || !Number(m[2])) return null;
+  return Math.round((Number(m[1]) / Number(m[2])) * 100);
+}
+const examSchools = () => [...new Set([...(S.exams ?? [])].sort((a, b) => a.order - b.order).map((x) => x.school))];
+const lastAt = (recs) => (recs.length ? Math.max(...recs.map((r) => r.at)) : 0);
+// next exam: the school left alone the longest, then its first untouched exam (or the one done longest ago)
+function nextExam() {
+  const ex = S.exams ?? [];
+  if (!ex.length) return null;
+  const sc = examSchools().map((name) => {
+    const l = ex.filter((x) => x.school === name);
+    return { name, l, at: Math.max(0, ...l.map((x) => lastAt(examRecs(x.id)))) };
+  }).sort((a, b) => a.at - b.at)[0];
+  return sc.l.find((x) => !examRecs(x.id).length) ?? [...sc.l].sort((a, b) => lastAt(examRecs(a.id)) - lastAt(examRecs(b.id)))[0];
+}
 function examsHome() {
   const ex = S.exams ?? [];
   if (!ex.length) return "";
-  const schools = [...new Set([...ex].sort((a, b) => a.order - b.order).map((x) => x.school))];
-  return `<section class="h-card">
-    <div class="h-card-t">通し演習（大学別・共テ） <span class="m12 muted">本番の時間で1回分を通して解く</span></div>
-    ${schools.map((sc) => `<details class="h-guides" ${ui.examSchool === sc ? "open" : ""} data-school="${esc(sc)}"><summary>${esc(sc)} <span class="muted">${ex.filter((x) => x.school === sc).length}回分</span></summary>
-      <ul class="pick">${ex.filter((x) => x.school === sc).map((x) => {
-        const recs = examRecs(x.id);
-        const doneParts = new Set(recs.map((r) => r.part));
-        const last = recs.length ? Math.max(...recs.map((r) => r.at)) : 0;
+  const now = Date.now();
+  const all = ex.flatMap((x) => examRecs(x.id).map((r) => ({ ...r, x })));
+  const doneN = ex.filter((x) => examRecs(x.id).length).length;
+  const week = new Set(all.filter((r) => r.at >= dayStart(now) - 6 * DAY).map((r) => `${r.x.id}:${mdTxt(r.at)}`)).size;
+  const unfiled = all.filter((r) => r.filed === false);
+  const unfiledEx = [...new Map(unfiled.map((r) => [r.x.id, r.x])).values()];
+  const tiles = examSchools().map((sc) => {
+    const l = ex.filter((x) => x.school === sc);
+    const recs = all.filter((r) => r.x.school === sc).sort((a, b) => a.at - b.at);
+    const done = l.filter((x) => examRecs(x.id).length).length;
+    // 解き直し = a record for an exam part that already had one
+    const seen = new Set(); let redo = 0;
+    for (const r of recs) { const k = `${r.x.id}:${r.part}`; if (seen.has(k)) redo++; seen.add(k); }
+    const labels = [...new Set(recs.map((r) => r.x.parts[r.part]?.label).filter(Boolean))];
+    const scores = labels.map((lb) => {
+      const ps = recs.filter((r) => r.x.parts[r.part]?.label === lb).map((r) => scorePct(r.score)).filter((v) => v != null);
+      if (!ps.length) return `<div class="ex-sc"><span>${esc(lb)}</span><b class="muted">—</b></div>`;
+      const lastP = ps[ps.length - 1], firstP = ps[0];
+      return `<div class="ex-sc"><span>${esc(lb)}</span><b>${lastP}<small>%</small></b>${ps.length > 1 ? `<span class="m11 ${lastP >= firstP ? "up" : "down"}">最初 ${firstP}% ・ 最高 ${Math.max(...ps)}%</span>` : `<span class="m11 muted">1回</span>`}</div>`;
+    }).join("");
+    const last = recs.length ? recs[recs.length - 1].at : 0;
+    return `<details class="ex-tile" ${ui.examSchool === sc ? "open" : ""} data-school="${esc(sc)}">
+      <summary><div class="ex-tile-h"><b>${esc(sc)}</b><span class="m12 muted">${last ? `最後 ${mdTxt(last)}` : "まだ"}</span></div>
+        <div class="ex-nums"><span><b>${done}</b>/${l.length}回分</span><span>解き直し <b>${redo}</b>回</span></div>
+        ${scores ? `<div class="ex-scs">${scores}</div>` : `<div class="m12 muted" style="margin-top:6px">点数は「72/100」の形で記録すると％で出るよ</div>`}
+        <div class="m11 txt-primary" style="margin-top:6px">回を選ぶ ▾</div></summary>
+      <ul class="pick">${l.map((x) => {
+        const rs = examRecs(x.id);
+        const doneParts = new Set(rs.map((r) => r.part));
+        const la = lastAt(rs);
         return `<li><button data-act="exam" data-id="${esc(x.id)}"><span class="pk-main"><div class="pk-t">${esc(x.name)}</div>
           <div class="pk-s">${x.parts.map((p, i) => `${doneParts.has(i) ? "✓" : ""}${esc(p.label)} ${p.minutes}分`).join("・")}</div></span>
-          <span class="pk-st ${last ? "ok" : ""}">${last ? `${mdTxt(last)} 済` : ""}</span></button></li>`;
-      }).join("")}</ul></details>`).join("")}
+          <span class="pk-st ${la ? "ok" : ""}">${la ? `${mdTxt(la)} 済${rs.length > doneParts.size ? `・解き直し${rs.length - doneParts.size}` : ""}` : ""}</span></button></li>`;
+      }).join("")}</ul></details>`;
+  }).join("");
+  return `<section class="h-card ex-dash">
+    <div class="h-card-t">通し演習 <span class="m12 muted">本番の時間で1回分を通して解く</span></div>
+    <div class="ex-stats">
+      <div><span class="m12 muted">解いた回</span><b>${doneN}<small> / ${ex.length}</small></b></div>
+      <div><span class="m12 muted">この7日</span><b>${week}<small>回 ・ 目安3</small></b></div>
+      <div class="${unfiled.length ? "warn" : ""}"><span class="m12 muted">×が未登録</span><b>${unfiledEx.length}<small>回分</small></b></div>
+    </div>
+    ${unfiledEx.length ? `<div class="ex-unf m12">できなかった大問をまだCOMPASSに入れてない回：${unfiledEx.map((x) => `<button class="link-primary" data-act="exam" data-id="${esc(x.id)}">${esc(x.school)} ${esc(x.name)}</button>`).join("、")}</div>` : ""}
+    <div class="ex-tiles">${tiles}</div>
   </section>`;
 }
 const dlgE = document.getElementById("dlg-exam");
@@ -1200,9 +1284,11 @@ function openExam(id) {
         <div class="ex-rec">
           <input class="inp" data-score="${i}" placeholder="点数・手応え（例 72/100）" value="${esc(ui.examDraft?.[`${id}:${i}:s`] ?? "")}">
           <textarea class="inp" rows="2" data-memo="${i}" placeholder="メモ（時間配分・詰まった大問など）">${esc(ui.examDraft?.[`${id}:${i}:m`] ?? "")}</textarea>
-          <button class="btn pri" data-rec="${i}">記録する</button>
+          <label class="chk m12"><input type="checkbox" data-filed="${i}">できなかった大問をCOMPASSに入れた（全部できた時もチェック）</label>
+          <button class="btn pri" data-rec="${i}">${my.length ? `記録する（解き直し${my.length}回目）` : "記録する"}</button>
         </div>
-        ${my.length ? `<ul class="ex-hist">${my.map((r) => `<li><span class="b">${mdTxt(r.at)}</span> ${esc(r.score || "—")}${r.memo ? `<div class="m12 muted">${esc(r.memo)}</div>` : ""}</li>`).join("")}</ul>` : ""}
+        ${my.length ? `<ul class="ex-hist">${my.map((r, k) => `<li><span class="b">${mdTxt(r.at)}</span> <span class="ex-tag">${k === my.length - 1 ? "初回" : `解き直し${my.length - 1 - k}`}</span> ${esc(r.score || "—")}${scorePct(r.score) != null ? ` <span class="muted">(${scorePct(r.score)}%)</span>` : ""}
+          ${r.filed === false ? `<button class="ex-filed no" data-filed-at="${r.at}">×をCOMPASSに未登録 → 入れたらタップ</button>` : r.filed ? `<span class="ex-filed">COMPASS登録済</span>` : ""}${r.memo ? `<div class="m12 muted">${esc(r.memo)}</div>` : ""}</li>`).join("")}</ul>` : ""}
       </section>`;
     }).join("")}`;
   if (!dlgE.open) dlgE.showModal();
@@ -1234,13 +1320,20 @@ dlgE.addEventListener("click", (e) => {
     else startExamTimer(x, i);
     openExam(x.id); return;
   }
+  const fb = e.target.closest("[data-filed-at]");
+  if (fb) {
+    const at = Number(fb.dataset.filedAt);
+    S.examLog = { ...S.examLog, [x.id]: examRecs(x.id).map((r) => (r.at === at ? { ...r, filed: true } : r)) };
+    commit(); openExam(x.id); toast("COMPASS登録済にしました"); return;
+  }
   const rb = e.target.closest("[data-rec]");
   if (rb) {
     const i = Number(rb.dataset.rec);
     const score = (dlgE.querySelector(`[data-score="${i}"]`)?.value ?? "").trim();
     const memo = (dlgE.querySelector(`[data-memo="${i}"]`)?.value ?? "").trim();
+    const filed = !!dlgE.querySelector(`[data-filed="${i}"]`)?.checked;
     if (!score && !memo) { toast("点数かメモを書いてね", "err"); return; }
-    S.examLog = { ...(S.examLog ?? {}), [x.id]: [...examRecs(x.id), { at: Date.now(), part: i, score, memo }] };
+    S.examLog = { ...(S.examLog ?? {}), [x.id]: [...examRecs(x.id), { at: Date.now(), part: i, score, memo, filed }] };
     S.log = [logEntry(`通し演習 ${x.school} ${x.name} ${x.parts[i].label}：${score || "記録"}${memo ? `　${memo}` : ""}`), ...S.log].slice(0, 50);
     const d = { ...(ui.examDraft ?? {}) }; delete d[`${x.id}:${i}:s`]; delete d[`${x.id}:${i}:m`]; ui.examDraft = d;
     const tm = S.examTimer; if (tm && tm.exam === x.id && tm.part === i) stopExamTimer();
@@ -2540,7 +2633,7 @@ function recordSet(set) {
   toast(ok ? `記録しました（新しく解けた ${ok}問）` : "記録しました");
 }
 const dlgX = document.getElementById("dlg-random");
-const rndOpts = () => ({ subj: "mp", n: 10, solved: false, mode: "shuffle", fsubj: "math", fmin: 40, ...S.randomOpts });
+const rndOpts = () => ({ subj: "mp", n: 10, solved: false, fsubj: "math", fmin: 40, ...S.randomOpts, mode: "sets" }); // シャッフルは11/30で終了、複合プリントだけ
 function openRandom() {
   const o = rndOpts();
   const set = S.randomSet;
@@ -2549,7 +2642,7 @@ function openRandom() {
   if (openSet) { dlgX.innerHTML = head + setDetailHtml(openSet); if (!dlgX.open) dlgX.showModal(); return; }
   const tabs = `<div class="seg mode-seg">${[["shuffle", "シャッフル"], ["sets", "複合プリント（まとめて解く）"]].map(([v, l]) => `<button data-mode="${v}" class="${o.mode === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
   if (o.mode === "sets") {
-    dlgX.innerHTML = `${head}<h2 class="dlg-title">ランダム演習</h2>${tabs}
+    dlgX.innerHTML = `${head}<h2 class="dlg-title">複合プリント</h2>
       <p class="dlg-desc">単元バラバラの数問を1枚のプリントで。時間を決めて一気に解いて、最後にまとめて記録。</p>${setsHtml(o)}`;
     if (!dlgX.open) dlgX.showModal();
     return;
