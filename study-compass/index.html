@@ -1785,7 +1785,9 @@ closeOnBackdrop(dlgR);
 
 /* ---------- backup ---------- */
 function exportData() {
-  const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+  // pdfMap (which imported PDF is which past paper) lives in localStorage, so it travels with the
+  // backup too: a new URL or browser starts with empty storage.
+  const blob = new Blob([JSON.stringify({ ...S, pdfMap }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `study-compass-${new Date().toISOString().slice(0, 10)}.json`;
@@ -1811,12 +1813,15 @@ imp.addEventListener("change", async () => {
     if (!o || !Array.isArray(o.problems)) throw new Error("bad");
     if (!(await askConfirm("今のデータを、このファイルの内容で置きかえますか？", "置きかえる"))) return;
     delete o.view;
+    const pm = o.pdfMap;
+    delete o.pdfMap;
     S = { ...initial(), ...o, view: { kind: "detail" } };
     if (!Array.isArray(S.words)) S.words = [];
     ui.groupKey = null;
     resetFilters();
     commit();
     toast("データを読み込みました");
+    applyPdfMap(pm);
   } catch (e) {
     toast("このファイルは読み込めませんでした", "err");
   }
