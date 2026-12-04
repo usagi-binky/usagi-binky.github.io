@@ -13,11 +13,12 @@ const TURN = 12;            // 向きの追従の速さ
 
 // 目のくぼみ（モデル座標。skin メッシュの形状から計測した値）
 const EYES = [
-  { pos: [-0.0495, 0.7033, 0.136], normal: [-0.30, -0.10, 0.95] }, // 向かって左
-  { pos: [ 0.0793, 0.7245, 0.137], normal: [ 0.30,  0.00, 0.95] }, // 向かって右
+  // outer: 目尻がテクスチャのどちら側か（-1 = 左, +1 = 右）
+  { pos: [-0.0495, 0.7033, 0.136], normal: [-0.30, -0.10, 0.95], outer: -1 }, // 向かって左
+  { pos: [ 0.0793, 0.7245, 0.137], normal: [ 0.30,  0.00, 0.95], outer: 1 },  // 向かって右
 ];
 const EYE_TILT = Math.atan2(0.7245 - 0.7033, 0.0793 + 0.0495); // 顔の傾き（約9°）
-const EYE_DECAL_SIZE = 0.064;
+const EYE_DECAL_SIZE = 0.08; // くぼみの縁（まつ毛の位置）まで覆う大きさ
 
 // ---------------------------------------------------------------------------
 // レンダラー・シーン
@@ -115,9 +116,9 @@ function makeShadow() {
 const shadow = makeShadow();
 player.add(shadow);
 
-// 黒目＋ハイライトの絵（デカールに貼る）
-function makeEyeTexture() {
-  const S = 256;
+// 黒目＋ハイライト＋まつ毛の絵（デカールに貼る）。1px = 1/4000（くぼみの内側の半径が約100px）
+function makeEyeTexture(outer) {
+  const S = 320;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d');
@@ -156,6 +157,34 @@ function makeEyeTexture() {
   g.arc(cx + 30, cy + 38, 11, 0, Math.PI * 2);
   g.fill();
 
+  // まつ毛（上まぶたのライン）：くぼみの上の縁に沿った黒い弧。目尻側を太くしてはねを付ける
+  // 目尻が右側にある向きで描き、左目は左右反転する（ハイライトの位置は反転しない）
+  g.save();
+  if (outer < 0) g.setTransform(-1, 0, 0, 1, S, 0);
+  g.fillStyle = '#120c0e';
+  g.beginPath();
+  g.ellipse(cx + 3, cy + 4, 108, 112, 0, Math.PI * 1.04, Math.PI * 1.98);
+  g.ellipse(cx - 2, cy + 14, 92, 92, 0, Math.PI * 1.98, Math.PI * 1.04, true);
+  g.closePath();
+  g.fill();
+  // 目尻のはね
+  g.beginPath();
+  g.moveTo(cx + 80, cy - 62);
+  g.quadraticCurveTo(cx + 116, cy - 64, cx + 136, cy - 86);
+  g.quadraticCurveTo(cx + 126, cy - 44, cx + 104, cy - 18);
+  g.closePath();
+  g.fill();
+  // 小さなまつ毛を2本
+  for (const [x0, y0, x1, y1, w] of [[66, -84, 92, -112, 9], [36, -100, 52, -128, 8]]) {
+    g.beginPath();
+    g.moveTo(cx + x0 - w, cy + y0 + 2);
+    g.quadraticCurveTo(cx + (x0 + x1) / 2 + w * 0.3, cy + (y0 + y1) / 2, cx + x1, cy + y1);
+    g.quadraticCurveTo(cx + (x0 + x1) / 2 + w, cy + (y0 + y1) / 2 + w, cx + x0 + w, cy + y0 + 4);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -164,14 +193,6 @@ function makeEyeTexture() {
 
 function addEyes(model, skinMesh) {
   model.updateMatrixWorld(true);
-  const material = new THREE.MeshBasicMaterial({
-    map: makeEyeTexture(),
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
-  });
   const helper = new THREE.Object3D();
   const size = new THREE.Vector3(EYE_DECAL_SIZE, EYE_DECAL_SIZE, 0.05);
   for (const eye of EYES) {
@@ -182,6 +203,14 @@ function addEyes(model, skinMesh) {
     helper.rotateZ(EYE_TILT);          // 顔の傾きに合わせる
     const geo = new DecalGeometry(skinMesh, pos, helper.rotation, size);
     // DecalGeometry はワールド座標で返す。モデルは原点・無回転なので、そのままモデル座標として使える
+    const material = new THREE.MeshBasicMaterial({
+      map: makeEyeTexture(eye.outer),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    });
     const decal = new THREE.Mesh(geo, material);
     decal.name = 'eye';
     decal.renderOrder = 2;
