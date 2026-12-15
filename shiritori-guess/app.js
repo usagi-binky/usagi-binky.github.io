@@ -33,6 +33,8 @@ async function api(path, body) {
   return data;
 }
 
+const TOPIC_IDEAS = ["食べもの", "動物", "国・地名", "学校にあるもの", "静岡にあるもの", "3文字の言葉"];
+
 /* ---------------- 状態 ---------------- */
 const app = { code: null, token: null, s: null, busy: false, draft: { word: "", guess: "" } };
 const params = new URLSearchParams(location.search);
@@ -90,6 +92,10 @@ function renderHome(joinCode = "") {
       <button class="btn cyan" id="join">この部屋に入る</button>
       <button class="linkbtn" id="home">自分で部屋をつくる</button>
     ` : `
+      <label class="field"><span>お題（なしでもOK）</span>
+        <input class="input" id="topic" maxlength="20" placeholder="例：食べもの" value="${esc(store.get("topic") || "")}" autocomplete="off">
+        <span class="chips">${TOPIC_IDEAS.map((t) => `<button type="button" class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</span>
+        <span class="hint">お題があると、相手が「お題に合ってる？」を判定するよ。NGが${3}回で負け</span></label>
       <button class="btn" id="create">部屋をつくる</button>
       <div class="or">あいことばで入る</div>
       <div class="row">
@@ -102,9 +108,13 @@ function renderHome(joinCode = "") {
   const nameOf = () => { const v = document.getElementById("name").value.trim(); store.set("name", v); return v; };
   const need = () => { const v = nameOf(); if (!v) { toast("名前を入れてね", true); document.getElementById("name").focus(); } return v; };
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  document.querySelectorAll(".chip").forEach((c) => (c.onclick = () => {
+    const el = document.getElementById("topic"); el.value = c.dataset.t; store.set("topic", c.dataset.t);
+  }));
   on("create", () => busy(async () => {
     const n = need(); if (!n) return;
-    const r = await api("/api/create", { name: n });
+    const topic = document.getElementById("topic").value.trim(); store.set("topic", topic);
+    const r = await api("/api/create", { name: n, topic });
     enterRoom(r.state.code, r.token, r.state);
   }));
   on("join", () => busy(async () => {
@@ -134,7 +144,8 @@ async function busy(fn) {
 function render(force = false) {
   const s = app.s;
   if (!s) return;
-  const key = `${s.status}:${s.turn}:${s.history.length}:${s.players.length}`;
+  const ngs = (s.ng || [0, 0]).join("-");
+  const key = `${s.status}:${s.turn}:${s.history.length}:${s.players.length}:${s.pending ? "p" + s.pending.by : ""}:${ngs}`;
   if (!force && render.key === key && s.status === "playing" && s.turn === s.me) return; // 入力中は書き換えない
   if (render.key !== key) app.draft = { word: "", guess: "" };
   render.key = key;
@@ -157,11 +168,12 @@ function bindExit() {
 
 function renderLobby(s) {
   const url = roomUrl(s.code);
-  const text = `しりとり推測しよう！あいことばは ${s.code}\n${url}`;
+  const text = `しりとり推測しよう！${s.topic ? "お題は「" + s.topic + "」。" : ""}あいことばは ${s.code}\n${url}`;
   $app.innerHTML = `
     <h1 class="logo" style="font-size:1.6rem">しりとり<span>推測</span></h1>
     <p class="tag">部屋をつくったよ</p>
     <div class="card tc"><div class="lbl">あいことば</div><div class="code-big">${esc(s.code)}</div></div>
+    ${s.topic ? `<div class="card soft tc"><div class="lbl">お題</div><div class="b">${esc(s.topic)}</div></div>` : ""}
     <ul class="plist">
       <li><span class="dot"></span>${esc(s.players[0])}（あなた）</li>
       <li class="wait"><span class="dot"></span>相手を待っています…</li>
@@ -175,6 +187,13 @@ function renderLobby(s) {
     try { await navigator.clipboard.writeText(text); toast("コピーしたよ"); } catch { prompt("このリンクを送ってね", url); }
   };
   document.getElementById("exit").onclick = () => leaveRoom();
+}
+
+function topicPill(s) {
+  if (!s.topic) return "";
+  const me = s.me, op = 1 - me;
+  return `<div class="topicbar"><span class="pill">お題：${esc(s.topic)}</span>
+    <span class="ngs">NG あなた ${s.ng[me]}/${s.ngLimit}・${esc(s.players[op] ?? "")} ${s.ng[op]}/${s.ngLimit}</span></div>`;
 }
 
 function chain(s) {
@@ -199,9 +218,40 @@ function renderPlay(s) {
   const me = s.me;
   const prevWord = s.history.length ? s.history[s.history.length - 1].word : s.startWord;
   const need = tail(prevWord);
+  const p = s.pending;
+  if (p && p.by === me) {
+    $app.innerHTML = `${topbar(s)}${topicPill(s)}${chain(s)}
+      <div class="card tc"><div class="lbl">あなたが出した言葉</div><div class="big">${esc(p.word)}</div></div>
+      <div class="card tc"><div class="lbl">あなたの予想（相手には見えない）</div><div class="big c">${esc(p.guess)}</div></div>
+      <div class="grow"></div>
+      <p class="tc b">${esc(s.players[1 - me])}が「お題に合ってる？」を判定中</p>
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div style="height:1rem"></div>`;
+    return bindExit();
+  }
+  if (p) {
+    $app.innerHTML = `${topbar(s)}${topicPill(s)}${chain(s)}
+      <div class="card tc judge"><div class="lbl">${esc(s.players[p.by])}が出した言葉</div><div class="big">${esc(p.word)}</div>
+        <p class="b" style="margin-top:.4rem">お題「${esc(s.topic)}」に合ってる？</p></div>
+      <p class="hint tc">NGにすると${esc(s.players[p.by])}は言い直し。NGが${s.ngLimit}回たまったら${esc(s.players[p.by])}の負け</p>
+      <div class="grow"></div>
+      <div class="row"><button class="btn cyan" id="ok">OK</button><button class="btn ghost ng" id="ng">NG 言い直して</button></div>
+      <div style="height:.5rem"></div>`;
+    bindExit();
+    document.getElementById("ok").onclick = () => busy(async () => {
+      const r = await api("/api/judge", { code: app.code, token: app.token, ok: true }); app.s = r.state; render(true);
+    });
+    document.getElementById("ng").onclick = () => busy(async () => {
+      const r = await api("/api/judge", { code: app.code, token: app.token, ok: false }); app.s = r.state; render(true);
+    });
+    return;
+  }
+  const ngNote = (who) => s.lastNg && s.lastNg.by === who
+    ? `<div class="card lose"><p>「<b>${esc(s.lastNg.word)}</b>」はNGだった${who === me ? "。言い直してね" : ""}（NG ${s.lastNg.n}/${s.ngLimit}）</p></div>` : "";
   if (s.turn !== me) {
     const mine = s.history[s.history.length - 1];
-    $app.innerHTML = `${topbar(s)}${chain(s)}
+    $app.innerHTML = `${topbar(s)}${topicPill(s)}${chain(s)}
+      ${ngNote(1 - me)}
       ${mine && mine.by === me ? `
         <div class="card tc"><div class="lbl">あなたが出した言葉</div><div class="big">${esc(mine.word)}</div></div>
         <div class="card tc"><div class="lbl">あなたの予想（相手には見えない）</div><div class="big c">${esc(mine.guess)}</div></div>`
@@ -214,10 +264,11 @@ function renderPlay(s) {
     return bindExit();
   }
   const first = s.history.length === 0;
-  $app.innerHTML = `${topbar(s)}${chain(s)}
-    ${checkCard(s)}
+  $app.innerHTML = `${topbar(s)}${topicPill(s)}${chain(s)}
+    ${ngNote(me)}
+    ${s.lastNg && s.lastNg.by === me ? "" : checkCard(s)}
     <div class="card tc"><div class="lbl">${first ? "はじめの言葉" : esc(s.players[1 - me]) + "の言葉"}</div><div class="big">${esc(prevWord)}</div></div>
-    <p class="need"><b>${esc(need)}</b>から始まる言葉</p>
+    <p class="need"><b>${esc(need)}</b>から始まる${s.topic ? "「" + esc(s.topic) + "」の" : ""}言葉</p>
     <label class="field"><span>あなたの言葉</span>
       <input class="input" id="word" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" value="${esc(app.draft.word)}">
       <span class="hint" id="whint">ひらがなで入れてね</span></label>
@@ -275,6 +326,9 @@ function renderOver(s) {
     body = `<div class="vs">
       <div class="card"><div class="lbl">${esc(s.players[r.loser])}の言葉</div><div class="big">${esc(r.word)}</div></div>
       <div class="card"><div class="lbl">${esc(s.players[r.winner])}の予想</div><div class="big c">${esc(r.guess)}</div></div></div>`;
+  } else if (r.reason === "ng") {
+    headTxt = win ? "勝ち！" : "負け…";
+    why = `${win ? op + "の" : "あなたの"}NGが${s.ngLimit}回たまった（最後は「${esc(r.word)}」）`;
   } else if (r.reason === "n") {
     headTxt = win ? "勝ち！" : "負け…";
     why = `${win ? op + "が" : ""}「${esc(r.word)}」で「ん」がついた`;
@@ -282,7 +336,7 @@ function renderOver(s) {
     headTxt = win ? "勝ち！" : "負け…";
     why = `${win ? op + "が" : ""}「${esc(r.word)}」をもう一度出した`;
   }
-  $app.innerHTML = `${topbar(s)}
+  $app.innerHTML = `${topbar(s)}${topicPill(s)}
     <div class="result ${win ? "win" : "lose"}"><div class="head">${headTxt}</div><p class="why">${why}</p></div>
     ${body}
     <div class="card soft"><div class="lbl" style="margin-bottom:.4rem">今回のしりとり</div>${chain(s)}</div>

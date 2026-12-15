@@ -131,3 +131,13 @@ h1.logo span { color: var(--cyan); }
 #toast.on { transform: translate(-50%, 0); }
 #toast.err { background: var(--lose); }
 @media (prefers-reduced-motion: reduce) { .dots i, .result .head { animation: none; } }
+
+/* お題モード */
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: .3rem .8rem; font-size: .85rem; font-weight: 700; font-family: var(--font); }
+.chip:active { background: var(--cyan-soft); }
+.topicbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.topicbar .pill { background: var(--cyan-soft); color: var(--cyan-deep); font-weight: 800; border-radius: 999px; padding: .2rem .8rem; font-size: .9rem; }
+.topicbar .ngs { color: var(--sub); font-size: .78rem; font-weight: 700; }
+.card.judge { border-color: var(--cyan); }
+.btn.ghost.ng { color: var(--lose); border-color: var(--lose); box-shadow: 0 4px 0 var(--lose-soft); }
