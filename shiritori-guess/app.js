@@ -287,12 +287,10 @@ function renderPlay(s) {
     if (w) {
       if (!isKana(w)) { msg = w.length < 2 ? "2文字以上にしてね" : "ひらがなで入れてね"; warn = /[^ぁ-ゖー]/.test(w); }
       else if (head(w) !== need) { msg = `「${need}」から始まる言葉にしてね`; warn = true; }
-      else if (tail(w) === "ん") { msg = "「ん」で終わってるよ。出すと負けになる"; warn = true; }
-      else if (used.includes(w)) { msg = "もう出た言葉だよ。出すと負けになる"; warn = true; }
       else msg = "OK";
     }
     hint.textContent = msg; hint.className = "hint" + (warn ? " warn" : "");
-    const t = w && isKana(w) ? tail(w) : null;
+    const t = w && isKana(w) && tail(w) !== "ん" ? tail(w) : null;
     document.getElementById("glabel").innerHTML = t
       ? `${esc(s.players[1 - me])}の次の言葉を予想（<b>${esc(t)}</b>から）`
       : `${esc(s.players[1 - me])}の次の言葉を予想`;
@@ -303,9 +301,9 @@ function renderPlay(s) {
     const w = norm($w.value), g = norm($g.value);
     if (!isKana(w)) return toast("言葉はひらがな2文字以上で入れてね", true);
     if (head(w) !== need) return toast(`「${need}」から始まる言葉にしてね`, true);
-    const losing = tail(w) === "ん" ? "「ん」で終わってるよ" : used.includes(w) ? "もう出た言葉だよ" : "";
-    if (losing) { if (!confirm(`${losing}。このまま出すと負けになるけど、いい？`)) return; }
-    else {
+    // 「ん」で終わる言葉と、もう出た言葉は確認なしでそのまま送る（即負け）。予想は空でもいい
+    const losing = tail(w) === "ん" || used.includes(w);
+    if (!losing) {
       if (!isKana(g)) return toast("予想もひらがな2文字以上で入れてね", true);
       if (head(g) !== tail(w)) return toast(`予想は「${tail(w)}」から始まる言葉にしてね`, true);
     }
