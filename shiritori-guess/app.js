@@ -211,7 +211,7 @@ function checkCard(s) {
       <p>あなたの予想は「<b>${esc(c.guess)}</b>」。<br>${esc(s.players[1 - me])}は「<b>${esc(c.word)}</b>」だった</p></div>`;
   }
   return `<div class="card check"><div class="mark">セーフ</div>
-    <p>${esc(s.players[c.by])}の予想は「<b>${esc(c.guess)}</b>」。<br>読まれなかったよ</p></div>`;
+    <p>${esc(s.players[c.by])}の予想は外れたよ。<br>読まれなかった</p></div>`;
 }
 
 function renderPlay(s) {
