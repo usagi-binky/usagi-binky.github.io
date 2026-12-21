@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>あかり検定 1級｜あかりをどれだけ知ってる？</title>
-<meta name="description" content="4問のクイズであかり理解度をチェックする「あかり検定 1級」。">
+<meta name="description" content="8問のクイズであかり理解度をチェックする「あかり検定 1級」。">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="あかり検定">
-<meta property="og:description" content="あかりをどれだけ知ってる？ 1級の4問に挑戦しよう。">
+<meta property="og:description" content="あかりをどれだけ知ってる？ 1級の8問に挑戦しよう。">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -143,12 +143,17 @@
 // ===== 問題（仮）。本物の問題が決まったら QUIZ だけ差し替える =====
 const QUIZ = {
   name: "1級",
-  version: 1,
+  version: 2,
+  // keys: 全部の組で、どれか1つの言葉が答えに入っていれば正解（長い答えは一字一句そろえなくてOK）
   questions: [
-    { text: "あかりの好きな飲みものは？", options: ["ほうじ茶","コーヒー","緑茶","紅茶"], answer: ["ほうじ茶"], multi: false },
-    { text: "あかりの好きな動物は？", options: ["犬","猫","うさぎ","ハムスター","インコ","金魚"], answer: ["猫","うさぎ"], multi: true },
-    { text: "あかりの好きな季節は？", options: ["春","夏","秋","冬"], answer: ["春"], multi: false },
-    { kind: "write", text: "あかりのあだ名は？", placeholder: "ここに書いてね", answer: ["あかりん","あーちゃん"] }
+    { kind: "write", text: "いちばん好きな食べ物？", placeholder: "ここに書いてね", answer: ["オレオ"], keys: [["オレオ"]] },
+    { kind: "write", text: "今ハマってること？", placeholder: "ここに書いてね", answer: ["プリキュアの変身シーンを見ること"], keys: [["変身シーン"]] },
+    { kind: "write", text: "水耕栽培に興味を持った理由？", placeholder: "ここに書いてね", answer: ["植物の成長を感じられるから"], keys: [["成長"]] },
+    { kind: "write", text: "私の今の筆箱？", placeholder: "ここに書いてね", answer: ["世界一可愛いハチドリ"], keys: [["ハチドリ"]] },
+    { kind: "write", text: "私の飼っているペット？", placeholder: "ここに書いてね", answer: ["宇宙で最も愛されているダックスフンドととまる、宇宙一イケメンみる"], keys: [["とまる"], ["みる"]] },
+    { kind: "write", text: "オレオの好きな食べ方？", placeholder: "ここに書いてね", answer: ["牛乳に漬けて食べる"], keys: [["牛乳"]] },
+    { kind: "write", text: "私のスマホのホーム画面？", placeholder: "ここに書いてね", answer: ["プリキュア感謝祭のイラスト"], keys: [["感謝祭"]] },
+    { kind: "write", text: "私の最近ハマってる私の好きな声のプリキュア？", placeholder: "ここに書いてね", answer: ["キュアスカーレット"], keys: [["スカーレット"]] }
   ]
 };
 
@@ -164,8 +169,10 @@ function normalizeAnswer(v){
 function sameAnswers(p, a){ return p.length === a.length && p.every(x => a.includes(x)); }
 function isCorrect(q, picks){
   if (q.kind === "write"){
-    const ans = picks[0] || "";
-    return q.answer.some(c => normalizeAnswer(c) === normalizeAnswer(ans));
+    const ans = normalizeAnswer(picks[0] || "");
+    if (!ans) return false;
+    if (q.answer.some(c => normalizeAnswer(c) === ans)) return true;
+    return (q.keys || []).length > 0 && q.keys.every(group => group.some(k => ans.includes(normalizeAnswer(k))));
   }
   return sameAnswers(picks, q.answer);
 }
@@ -181,7 +188,8 @@ function orderedAnswers(q, picks){
 async function submitResult(nickname, score, timeMs, answers){
   if (!RESULT_SUBMIT_URL) return false;
   const a = QUIZ.questions.map((q,i) => orderedAnswers(q, answers[i] || []));
-  const payload = { nickname: nickname.trim(), score: score + "/" + QUIZ.questions.length, time_ms: timeMs, version: QUIZ.version, q1: a[0]||"", q2: a[1]||"", q3: a[2]||"", q4: a[3]||"" };
+  const payload = { nickname: nickname.trim(), score: score + "/" + QUIZ.questions.length, time_ms: timeMs, version: QUIZ.version };
+  a.forEach((v,i) => { payload["q"+(i+1)] = v; });
   try {
     await fetch(RESULT_SUBMIT_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
     return true;
@@ -253,7 +261,7 @@ function render(){
     const hint = q.kind === "write" ? "ひらがなでもカタカナでもOK" : (q.multi ? "あてはまるもの、ぜんぶえらんでね" : "ひとつえらんでね");
     let body;
     if (q.kind === "write"){
-      body = '<div class="opts"><input type="text" id="ans" aria-label="答え" maxlength="20" autocomplete="off" placeholder="'+esc(q.placeholder)+'" value="'+esc(cur[0]||"")+'"></div>';
+      body = '<div class="opts"><input type="text" id="ans" aria-label="答え" maxlength="40" autocomplete="off" placeholder="'+esc(q.placeholder)+'" value="'+esc(cur[0]||"")+'"></div>';
     } else {
       body = '<div class="opts'+(q.options.length>=5?" two":"")+'">'
         + q.options.map((o,i) => '<button class="opt'+(cur.includes(o)?" sel":"")+'" type="button" data-i="'+i+'" aria-pressed="'+cur.includes(o)+'">'+esc(o)+'</button>').join("") + '</div>';
