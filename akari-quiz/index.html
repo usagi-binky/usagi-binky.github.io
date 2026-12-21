@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>あかり検定 1級｜あかりをどれだけ知ってる？</title>
+<meta name="description" content="4問のクイズであかり理解度をチェックする「あかり検定 1級」。">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="あかり検定">
+<meta property="og:description" content="あかりをどれだけ知ってる？ 1級の4問に挑戦しよう。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+  :root{
+    --background:#fff;
+    --foreground:#3a3a3a;
+    --gray:#9a9a9a;
+    --light:#ececec;
+    --placeholder:#cfcfcf;
+    --sprite-fur:#4a3a30;
+    --sprite-tan:#b08a4a;
+    --sprite-dark:#20160f;
+    --sprite-blue:#2f3f78;
+    --sprite-yellow:#d9b25a;
+    --sprite-cream:#f1ebd9;
+    --sprite-pink:#e8a6ad;
+    --font-sans:"Zen Kaku Gothic New",-apple-system,"Hiragino Sans",sans-serif;
+    --font-display:"Outfit",sans-serif;
+  }
+  @supports (color: oklch(0 0 0)){
+    :root{
+      --background:oklch(1 0 0);
+      --foreground:oklch(0.269 0 0);
+      --gray:oklch(0.676 0 0);
+      --light:oklch(0.932 0 0);
+      --placeholder:oklch(0.819 0 0);
+      --sprite-fur:oklch(0.296 0.025 50);
+      --sprite-tan:oklch(0.666 0.117 58);
+      --sprite-dark:oklch(0.158 0.018 45);
+      --sprite-blue:oklch(0.372 0.084 267);
+      --sprite-yellow:oklch(0.77 0.116 82);
+      --sprite-cream:oklch(0.938 0.016 82);
+      --sprite-pink:oklch(0.769 0.075 10);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--background)}
+  body{min-width:320px;background:var(--background);color:var(--foreground);font-family:var(--font-sans);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  button,input{font:inherit}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--gray);outline-offset:4px}
+  [hidden]{display:none!important}
+
+  .quiz-shell{min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:32px 22px calc(32px + env(safe-area-inset-bottom));overflow-x:hidden;background:var(--background)}
+  .wrap{width:100%;max-width:400px}
+  .screen{display:none}
+  .screen.on{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .grade{text-align:center;font-size:15px;font-weight:700;letter-spacing:.25em}
+  .big{text-align:center;font-family:var(--font-display);font-weight:800;font-size:96px;line-height:1;letter-spacing:-.02em;margin:6px 0 34px}
+  .secret-trigger{border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .secret-trigger:active{transform:scale(.96)}
+  .lb{display:block;font-size:13px;font-weight:700;color:var(--gray);margin-bottom:8px;letter-spacing:.05em}
+  input[type="text"]{width:100%;font-family:inherit;font-size:18px;padding:13px 16px;border:4px solid var(--foreground);border-radius:14px;background:var(--background);color:var(--foreground)}
+  input[type="text"]::placeholder{color:var(--placeholder)}
+
+  .btn{display:block;width:100%;margin-top:16px;padding:15px;font-family:inherit;font-size:18px;font-weight:700;letter-spacing:.1em;color:var(--background);background:var(--foreground);border:4px solid var(--foreground);border-radius:14px;cursor:pointer;transition:transform .08s,opacity .2s;-webkit-tap-highlight-color:transparent}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.2;transform:none;cursor:default}
+  .btn.ghost{background:var(--background);color:var(--foreground)}
+
+  .load{text-align:center;padding:60px 0}
+  .load>p{font-family:var(--font-display);font-weight:600;font-size:22px;margin-bottom:12px}
+  .load>p.judging-label{font-family:var(--font-sans);font-size:17px;font-weight:700}
+  .bar{height:30px;border:5px solid var(--foreground);border-radius:12px;padding:3px;background:var(--background)}
+  .bar i{display:block;height:100%;width:0;background:var(--foreground);border-radius:4px}
+  .loading-bar{animation:loading-fill 1.3s steps(9) forwards}
+  @keyframes loading-fill{to{width:100%}}
+  .spin{width:92px;height:92px;margin:0 auto 18px;position:relative;animation:rotate-spinner 1s steps(12) infinite}
+  .spin span{position:absolute;left:41px;top:0;width:10px;height:28px;border-radius:5px;background:var(--foreground);transform-origin:5px 46px}
+  @keyframes rotate-spinner{to{transform:rotate(360deg)}}
+
+  .qhead{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .qhead b{font-family:var(--font-display);font-weight:800;font-size:22px;white-space:nowrap}
+  .qhead .bar{flex:1;height:22px;border-width:4px;padding:2px}
+  .qhead .bar i{border-radius:3px}
+  .question-bar{transition:width .5s}
+  .qt{font-size:23px;font-weight:700;line-height:1.5;margin-bottom:4px}
+  .hint{font-size:13px;color:var(--gray);margin-bottom:18px}
+  .opts{display:grid;gap:10px}
+  .opts.two{grid-template-columns:1fr 1fr}
+  .opt{font-family:inherit;font-size:17px;font-weight:700;color:var(--foreground);padding:14px 8px;border:4px solid var(--foreground);border-radius:14px;background:var(--background);cursor:pointer;transition:background .12s,color .12s,transform .08s;-webkit-tap-highlight-color:transparent}
+  .opt:active{transform:scale(.97)}
+  .opt.sel{background:var(--foreground);color:var(--background)}
+
+  .rlabel{text-align:center;font-size:14px;color:var(--gray);font-weight:700}
+  .score{text-align:center;font-family:var(--font-display);font-weight:800;font-size:84px;line-height:1;margin:8px 0 4px}
+  .score small{font-size:30px;color:var(--gray)}
+  .title{text-align:center;font-size:19px;font-weight:700;margin-bottom:22px}
+  .time{text-align:center;font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--gray);margin:-14px 0 20px}
+  .rv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 2px;border-top:3px solid var(--light)}
+  .rv:last-of-type{border-bottom:3px solid var(--light)}
+  .rv .q{font-size:15px}
+  .tag{font-size:13px;font-weight:700;border:3px solid var(--foreground);border-radius:999px;padding:1px 10px;white-space:nowrap}
+  .tag.ok{background:var(--foreground);color:var(--background)}
+
+  .quiz-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.85)}
+  .dlg{display:block;width:calc(100% - 48px);max-width:330px;background:var(--background);border:5px solid var(--foreground);border-radius:20px;padding:26px 20px 20px;text-align:center;animation:dialog-in .4s cubic-bezier(.2,1.5,.4,1) both}
+  @keyframes dialog-in{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+  .dlg .kicker{font-family:var(--font-display);font-weight:800;font-size:14px;letter-spacing:.2em;color:var(--gray)}
+  .dlg .m1{font-size:22px;font-weight:700;line-height:1.5;letter-spacing:normal;margin:6px 0 14px}
+  .dlg .pets{margin:0 0 4px}
+  .dlg .pets svg{width:56px;height:56px}
+  .dlg .btn{margin-top:14px;padding:12px}
+  .dlg .warn{display:inline-flex;width:46px;height:46px;border:5px solid var(--foreground);border-radius:50%;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:26px;margin-bottom:6px}
+  .secret-note,.pass-note{font-size:13px;color:var(--gray);line-height:1.7}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .shake{animation:dialog-in .4s cubic-bezier(.2,1.5,.4,1) both,shake-dialog .45s ease .45s 2}
+  @keyframes shake-dialog{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+
+  .pets{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:4px 0 6px}
+  .pets svg{width:72px;height:72px;display:block;image-rendering:pixelated;animation:hop 1.1s steps(2) infinite}
+  .pets svg:nth-child(2){animation-delay:.55s}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .boo{display:inline-block;font-family:var(--font-display);font-weight:800;font-size:13px;letter-spacing:.15em;border:3px solid var(--foreground);border-radius:999px;padding:1px 12px;transform:rotate(-6deg);margin-bottom:10px}
+
+  .bit{position:fixed;top:-14px;z-index:60;pointer-events:none;background:var(--foreground);border-radius:2px;animation:confetti-fall var(--fall-duration) cubic-bezier(.25,.6,.4,1) var(--fall-delay) forwards}
+  @keyframes confetti-fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--drift),110vh) rotate(var(--rotation))}}
+
+  @media (max-width:360px){.big{font-size:82px}.opt{font-size:15px}}
+  @media (prefers-reduced-motion:reduce){.pets svg,.spin{animation-duration:2s}.screen.on,.dlg,.shake{animation-duration:.01ms}}
+</style>
+</head>
+<body>
+<main class="quiz-shell" id="app" aria-live="polite"><div class="wrap" id="wrap"></div></main>
+<div id="layer"></div>
+
+<script>
+"use strict";
+// ===== 問題（仮）。本物の問題が決まったら QUIZ だけ差し替える =====
+const QUIZ = {
+  name: "1級",
+  version: 1,
+  questions: [
+    { text: "あかりの好きな飲みものは？", options: ["ほうじ茶","コーヒー","緑茶","紅茶"], answer: ["ほうじ茶"], multi: false },
+    { text: "あかりの好きな動物は？", options: ["犬","猫","うさぎ","ハムスター","インコ","金魚"], answer: ["猫","うさぎ"], multi: true },
+    { text: "あかりの好きな季節は？", options: ["春","夏","秋","冬"], answer: ["春"], multi: false },
+    { kind: "write", text: "あかりのあだ名は？", placeholder: "ここに書いてね", answer: ["あかりん","あーちゃん"] }
+  ]
+};
+
+// 結果の送信先。空の間は送信しない（Lovable版と同じ）
+const RESULT_SUBMIT_URL = "";
+
+function normalizeAnswer(v){
+  return v.normalize("NFKC").toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[\s・.。、,!！?？~〜-]/g, "")
+    .replace(/(ちゃん|さん|くん)$/, "");
+}
+function sameAnswers(p, a){ return p.length === a.length && p.every(x => a.includes(x)); }
+function isCorrect(q, picks){
+  if (q.kind === "write"){
+    const ans = picks[0] || "";
+    return q.answer.some(c => normalizeAnswer(c) === normalizeAnswer(ans));
+  }
+  return sameAnswers(picks, q.answer);
+}
+function getResultMessage(score, total){
+  if (score === total) return "貴方はあかりマスターです";
+  if (score === total - 1) return "惜しい、本人に聞こう";
+  return "もっと話しかけろ";
+}
+function orderedAnswers(q, picks){
+  if (q.kind === "write") return (picks[0] || "").trim().slice(0, 100);
+  return q.options.filter(o => picks.includes(o)).join("、");
+}
+async function submitResult(nickname, score, timeMs, answers){
+  if (!RESULT_SUBMIT_URL) return false;
+  const a = QUIZ.questions.map((q,i) => orderedAnswers(q, answers[i] || []));
+  const payload = { nickname: nickname.trim(), score: score + "/" + QUIZ.questions.length, time_ms: timeMs, version: QUIZ.version, q1: a[0]||"", q2: a[1]||"", q3: a[2]||"", q4: a[3]||"" };
+  try {
+    await fetch(RESULT_SUBMIT_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+    return true;
+  } catch(e){ return false; }
+}
+
+// ===== ドット絵 =====
+const PALETTE = { O:"var(--foreground)", K:"var(--sprite-fur)", T:"var(--sprite-tan)", N:"var(--sprite-dark)", E:"var(--background)", B:"var(--sprite-blue)", Y:"var(--sprite-yellow)", W:"var(--sprite-cream)", P:"var(--sprite-pink)" };
+const DOG = [
+  "........OOOOOOOO........","......OOKKKKKKKKOO......","....OOKKKKKKKKKKKKOO....","...OKKKKKKKKKKKKKKKKO...",
+  "..OKKKKTTKKKKKKTTKKKKO..","..OKKKKKKKKKKKKKKKKKKO..",".OKKKKKNEKKKKKKNEKKKKKO.",".OKKKKKNNKKKKKKNNKKKKKO.",
+  ".OKKKKKKKTKKKKTKKKKKKKO.","OKKKKKKKTTTKKTTTKKKKKKKO","OKKKKKKTTTTNNTTTTKKKKKKO","OKKKKKKTTTNNNNTTTKKKKKKO",
+  "OKKKKKKOTTTNNTTTOKKKKKKO","OKKKKKO.OTTTTTTO.OKKKKKO",".OKKKKO.OKKKKKKO.OKKKKO.",".OKKKO.OBBKKKKBBO.OKKKO.",
+  "..OOO.OKBBBYYBBBKO.OOO..","......OKKBBYYBBKKO......",".....OKKKKBBBBKKKKO.....",".....OKKKKKBBKKKKKO.....",
+  ".....OKKKKKBBKKKKKO.....",".....OKTTKKKKKKTTKO.....",".....OTTTTOOOOTTTTO.....","......OOOO....OOOO......"
+];
+const RABBIT = [
+  ".......OOO....OOO.......","......OKKKO..OKKKO......","......OKPKO..OKKKO......","......OKPKO..OKKKO......",
+  "......OKPKO.OKKKO.......","......OKPKO.OKKKO.......",".......OKPKOKKKO........",".......OKKKKKKKO........",
+  ".....OOKKKKKKKKKOO......","....OKKKKKKKKKKKKKO.....","...OKKKKKKKKKKKKKKKO....","...OKKKKKKKKKKKKKKKO....",
+  "...OKKWNEKKKKKWNEKKO....","...OKKWNNKKKKKWNNKKO....","...OKKKWWKKKKKKWWKKO....","...OKKKKKKKWPWKKKKKO....",
+  "....OKKKKKKWWWKKKKO.....","...OOKKKKKKKWKKKKKKOO...","..OKKKKKKKKKKKKKKKKKKO..","..OKKKKKKKKWWWKKKKKKKKO.",
+  "..OKKKKKKKWWWWWKKKKKKKO.","..OKKKKKKKKWWWKKKKKKKKO.","...OKWWWKKKKKKKKKWWWKO..","....OOOOOOOOOOOOOOOOO..."
+];
+function sprite(map){
+  let r = "";
+  map.forEach((row, y) => { [...row].forEach((ch, x) => {
+    if (PALETTE[ch]) r += '<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02" fill="'+PALETTE[ch]+'"/>';
+  }); });
+  return '<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">'+r+'</svg>';
+}
+const PETS = '<div class="pets">'+sprite(DOG)+sprite(RABBIT)+'</div>';
+
+// ===== 状態 =====
+const S = { screen:"start", nickname:"", current:0, answers:[], elapsed:0, result:null, popup:null, confetti:[], start:0, timers:[] };
+const wrap = document.getElementById("wrap");
+const layer = document.getElementById("layer");
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function vibrate(p){ if ("vibrate" in navigator) navigator.vibrate(p); }
+function later(fn, ms){ S.timers.push(setTimeout(fn, ms)); }
+function clearTimers(){ S.timers.forEach(clearTimeout); S.timers = []; }
+function qs(){ return QUIZ.questions; }
+
+function makeConfetti(){
+  return Array.from({length:50}, (_, id) => {
+    const w = 6 + Math.random()*6;
+    return { id, left:Math.random()*100, width:w, height:w*(1+Math.random()*1.5), opacity:.35+Math.random()*.65, drift:(Math.random()-.5)*140, rotation:(Math.random()-.5)*720, duration:2200+Math.random()*1600, delay:Math.random()*500 };
+  });
+}
+
+// ===== 描画 =====
+function render(){
+  const q = qs()[S.current];
+  const cur = S.answers[S.current] || [];
+  let h = "";
+  if (S.screen === "start"){
+    h = '<section class="screen on" aria-label="スタート画面"><p class="grade">あかり検定 '+esc(QUIZ.name)+'</p>'
+      + '<div><h1 class="big"><button class="secret-trigger" type="button" id="secret">Quiz</button></h1></div>'
+      + '<form id="startForm"><label class="lb" for="nick">ニックネーム</label>'
+      + '<input id="nick" type="text" maxlength="20" placeholder="ここに入力" autocomplete="off" value="'+esc(S.nickname)+'">'
+      + '<button class="btn" type="submit" id="startBtn"'+(S.nickname.trim()?"":" disabled")+'>はじめる</button></form></section>';
+  } else if (S.screen === "loading"){
+    h = '<section class="screen on" aria-label="読み込み中"><div class="load"><p>Loading...</p><div class="bar" aria-hidden="true"><i class="loading-bar"></i></div></div></section>';
+  } else if (S.screen === "judging"){
+    let spans = ""; for (let i=0;i<12;i++) spans += '<span style="transform:rotate('+(i*30)+'deg);opacity:'+(0.15+i*0.075)+'"></span>';
+    h = '<section class="screen on" aria-label="採点中"><div class="load"><div class="spin" aria-hidden="true">'+spans+'</div><p class="judging-label">採点中...</p></div></section>';
+  } else if (S.screen === "question"){
+    const hint = q.kind === "write" ? "ひらがなでもカタカナでもOK" : (q.multi ? "あてはまるもの、ぜんぶえらんでね" : "ひとつえらんでね");
+    let body;
+    if (q.kind === "write"){
+      body = '<div class="opts"><input type="text" id="ans" aria-label="答え" maxlength="20" autocomplete="off" placeholder="'+esc(q.placeholder)+'" value="'+esc(cur[0]||"")+'"></div>';
+    } else {
+      body = '<div class="opts'+(q.options.length>=5?" two":"")+'">'
+        + q.options.map((o,i) => '<button class="opt'+(cur.includes(o)?" sel":"")+'" type="button" data-i="'+i+'" aria-pressed="'+cur.includes(o)+'">'+esc(o)+'</button>').join("") + '</div>';
+    }
+    const has = q.kind === "write" ? !!(cur[0]||"").trim() : cur.length > 0;
+    h = '<section class="screen on" aria-label="問題 '+(S.current+1)+'"><div class="qhead"><b>Q'+(S.current+1)+'</b>'
+      + '<div class="bar" role="progressbar" aria-label="問題の進捗" aria-valuemin="0" aria-valuemax="'+qs().length+'" aria-valuenow="'+(S.current+1)+'"><i class="question-bar" style="width:'+((S.current+1)/qs().length*100)+'%"></i></div></div>'
+      + '<p class="qt">'+esc(q.text)+'</p><p class="hint">'+hint+'</p>'+body
+      + '<button class="btn" type="button" id="next"'+(has?"":" disabled")+'>'+(S.current===qs().length-1?"採点する":"つぎへ")+'</button></section>';
+  } else if (S.screen === "result" && S.result){
+    h = '<section class="screen on" aria-label="結果"><p class="rlabel">'+esc(S.nickname.trim())+' さんの結果</p>'
+      + '<div class="score">'+S.result.score+'<small>/'+qs().length+'</small></div>'
+      + '<p class="title">'+esc(getResultMessage(S.result.score, qs().length))+'</p>'
+      + '<p class="time">TIME '+(S.elapsed/1000).toFixed(1)+'s</p><div>'
+      + qs().map((it,i) => '<div class="rv"><span class="q">Q'+(i+1)+'. '+esc(it.text)+'</span><span class="tag'+(S.result.correct[i]?" ok":"")+'">'+(S.result.correct[i]?"せいかい":"ざんねん")+'</span></div>').join("")
+      + '</div><button class="btn ghost" type="button" id="again">もういちど</button></section>';
+  }
+  wrap.innerHTML = h;
+  bind();
+  renderLayer();
+}
+
+function renderLayer(){
+  let h = "";
+  const p = S.popup;
+  if (p){
+    let inner;
+    if (p.kind === "secret"){
+      inner = '<span class="boo">BOTSU</span><p class="kicker">SECRET</p><h2 class="m1">見つかっちゃった</h2>'+PETS
+        + '<p class="secret-note">（ボツになったドット絵）</p><button class="btn" type="button" id="closePop">とじる</button>';
+    } else {
+      const perfect = p.score === p.total, almost = p.score === p.total - 1, bad = p.score < p.total - 1;
+      inner = (bad ? '<span class="warn">!</span>' : '')
+        + '<p class="kicker">'+(perfect?"CERTIFIED":almost?"ALMOST":"ERROR")+'</p>'
+        + '<h2 class="m1">'+(perfect?"貴方は<br>あかりマスターです":esc(p.message))+'</h2>'
+        + (perfect ? '<p class="pass-note">あかり検定 '+esc(QUIZ.name)+' 合格</p>' : '<p class="sr-only">'+p.total+'問中'+p.score+'問正解</p>')
+        + '<button class="btn" type="button" id="closePop">'+(bad?"はい":"OK")+'</button>';
+    }
+    const shake = p.kind === "result" && p.score < p.total - 1 ? " shake" : "";
+    h += '<div class="quiz-overlay"><div class="dlg'+shake+'" role="dialog" aria-modal="true">'+inner+'</div></div>';
+  }
+  h += S.confetti.map(c => '<span class="bit" aria-hidden="true" style="left:'+c.left+'vw;width:'+c.width+'px;height:'+c.height+'px;opacity:'+c.opacity+';--drift:'+c.drift+'px;--rotation:'+c.rotation+'deg;--fall-duration:'+c.duration+'ms;--fall-delay:'+c.delay+'ms"></span>').join("");
+  layer.innerHTML = h;
+  const cp = document.getElementById("closePop");
+  if (cp){ cp.onclick = closePopup; cp.focus(); }
+}
+
+function bind(){
+  const sec = document.getElementById("secret");
+  if (sec) sec.onclick = () => { S.popup = { kind:"secret" }; vibrate(10); renderLayer(); };
+  const form = document.getElementById("startForm");
+  if (form){
+    const nick = document.getElementById("nick"), btn = document.getElementById("startBtn");
+    nick.oninput = () => { S.nickname = nick.value; btn.disabled = !nick.value.trim(); };
+    form.onsubmit = e => { e.preventDefault(); if (S.nickname.trim()) begin(); };
+  }
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => chooseOption(qs()[S.current].options[+b.dataset.i]));
+  const ans = document.getElementById("ans");
+  if (ans) ans.oninput = () => { S.answers[S.current] = [ans.value]; document.getElementById("next").disabled = !ans.value.trim(); };
+  const next = document.getElementById("next");
+  if (next) next.onclick = handleNext;
+  const again = document.getElementById("again");
+  if (again) again.onclick = begin;
+}
+
+// ===== 動き =====
+function go(screen){ S.screen = screen; window.scrollTo(0,0); render(); }
+
+function begin(){
+  clearTimers();
+  Object.assign(S, { current:0, answers:[], elapsed:0, result:null, popup:null, confetti:[] });
+  go("loading");
+  later(() => { S.start = performance.now(); go("question"); }, 1600);
+}
+
+function chooseOption(option){
+  const q = qs()[S.current];
+  const cur = S.answers[S.current] || [];
+  if (q.multi) S.answers[S.current] = cur.includes(option) ? cur.filter(a => a !== option) : [...cur, option];
+  else S.answers[S.current] = [option];
+  vibrate(8);
+  render();
+}
+
+function finishQuiz(finalAnswers, finalElapsed){
+  const correct = qs().map((it,i) => isCorrect(it, finalAnswers[i] || []));
+  const score = correct.filter(Boolean).length, total = qs().length;
+  const message = getResultMessage(score, total);
+  S.result = { score, correct };
+  submitResult(S.nickname, score, finalElapsed, finalAnswers);
+  go("result");
+  later(() => {
+    S.popup = { kind:"result", score, total, message };
+    renderLayer();
+    if (score === total){
+      vibrate([30,60,30]);
+      later(() => { S.confetti = makeConfetti(); renderLayer(); }, 250);
+      later(() => { S.confetti = []; renderLayer(); }, 4600);
+    } else if (score < total - 1){
+      vibrate([60,40,60]);
+    }
+  }, 300);
+}
+
+function handleNext(){
+  if (S.current < qs().length - 1){ S.current++; go("question"); return; }
+  const finalElapsed = Math.round(performance.now() - S.start);
+  S.elapsed = finalElapsed;
+  go("judging");
+  later(() => finishQuiz(S.answers, finalElapsed), 1800);
+}
+
+function closePopup(){ S.popup = null; S.confetti = []; renderLayer(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.popup) closePopup(); });
+
+render();
+</script>
+</body>
+</html>
