@@ -146,8 +146,8 @@ const QUIZ = {
   ]
 };
 
-// 結果の送信先。空の間は送信しない（Lovable版と同じ）
-const RESULT_SUBMIT_URL = "";
+// 結果の送信先（Cloudflareの受け取り口）
+const RESULT_SUBMIT_URL = "https://akari-quiz-results.usagi-binky.workers.dev/submit";
 
 function normalizeAnswer(v){
   return v.normalize("NFKC").toLowerCase()
@@ -168,18 +168,20 @@ function getResultMessage(score, total){
   if (score === total - 1) return "惜しい、本人に聞こう";
   return "もっと話しかけろ";
 }
-function orderedAnswers(q, picks){
-  if (q.kind === "write") return (picks[0] || "").trim().slice(0, 100);
-  return q.options.filter(o => picks.includes(o)).join("、");
-}
-async function submitResult(nickname, score, timeMs, answers){
+async function submitResult(nickname, score, timeMs, answers, correct){
   if (!RESULT_SUBMIT_URL) return false;
-  const a = QUIZ.questions.map((q,i) => orderedAnswers(q, answers[i] || []));
-  const payload = { nickname: nickname.trim(), score: score + "/" + QUIZ.questions.length, time_ms: timeMs, version: QUIZ.version };
-  a.forEach((v,i) => { payload["q"+(i+1)] = v; });
+  const payload = {
+    nickname: nickname.trim(),
+    score: score,
+    total: QUIZ.questions.length,
+    time_ms: timeMs,
+    version: QUIZ.version,
+    answers: QUIZ.questions.map((q,i) => ((answers[i] || [])[0] || "").trim().slice(0, 100)),
+    correct: correct
+  };
   try {
-    await fetch(RESULT_SUBMIT_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
-    return true;
+    const res = await fetch(RESULT_SUBMIT_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload), keepalive: true });
+    return res.ok;
   } catch(e){ return false; }
 }
 
@@ -338,7 +340,7 @@ function finishQuiz(finalAnswers, finalElapsed){
   const score = correct.filter(Boolean).length, total = qs().length;
   const message = getResultMessage(score, total);
   S.result = { score, correct };
-  submitResult(S.nickname, score, finalElapsed, finalAnswers);
+  submitResult(S.nickname, score, finalElapsed, finalAnswers, correct);
   go("result");
   later(() => {
     S.popup = { kind:"result", score, total, message };
