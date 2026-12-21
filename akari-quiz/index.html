@@ -15,42 +15,31 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
   :root{
-    --background:#fff;
-    --foreground:#3a3a3a;
-    --gray:#9a9a9a;
-    --light:#ececec;
-    --placeholder:#cfcfcf;
-    --sprite-fur:#4a3a30;
-    --sprite-tan:#b08a4a;
-    --sprite-dark:#20160f;
-    --sprite-blue:#2f3f78;
-    --sprite-yellow:#d9b25a;
-    --sprite-cream:#f1ebd9;
-    --sprite-pink:#e8a6ad;
+    --background:#fff5f9;
+    --card:#ffffff;
+    --foreground:#121214;
+    --muted-foreground:#6d6a70;
+    --primary:#ff2f8e;
+    --secondary:#121214;
+    --radius:14px;
+    --gray:var(--muted-foreground);
+    --light:rgba(18,18,20,.1);
+    --placeholder:rgba(109,106,112,.6);
+    --sprite-fur:#6d6a70;
+    --sprite-tan:#ffffff;
+    --sprite-dark:#121214;
+    --sprite-blue:#ff2f8e;
+    --sprite-yellow:#fff5f9;
+    --sprite-cream:#ffffff;
+    --sprite-pink:#ff2f8e;
     --font-sans:"Zen Kaku Gothic New",-apple-system,"Hiragino Sans",sans-serif;
     --font-display:"Outfit",sans-serif;
-  }
-  @supports (color: oklch(0 0 0)){
-    :root{
-      --background:oklch(1 0 0);
-      --foreground:oklch(0.269 0 0);
-      --gray:oklch(0.676 0 0);
-      --light:oklch(0.932 0 0);
-      --placeholder:oklch(0.819 0 0);
-      --sprite-fur:oklch(0.296 0.025 50);
-      --sprite-tan:oklch(0.666 0.117 58);
-      --sprite-dark:oklch(0.158 0.018 45);
-      --sprite-blue:oklch(0.372 0.084 267);
-      --sprite-yellow:oklch(0.77 0.116 82);
-      --sprite-cream:oklch(0.938 0.016 82);
-      --sprite-pink:oklch(0.769 0.075 10);
-    }
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{background:var(--background)}
   body{min-width:320px;background:var(--background);color:var(--foreground);font-family:var(--font-sans);-webkit-text-size-adjust:100%;text-size-adjust:100%}
   button,input{font:inherit}
-  button:focus-visible,input:focus-visible{outline:3px solid var(--gray);outline-offset:4px}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--primary);outline-offset:4px}
   [hidden]{display:none!important}
 
   .quiz-shell{min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:32px 22px calc(32px + env(safe-area-inset-bottom));overflow-x:hidden;background:var(--background)}
@@ -64,19 +53,19 @@
   .secret-trigger{border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
   .secret-trigger:active{transform:scale(.96)}
   .lb{display:block;font-size:13px;font-weight:700;color:var(--gray);margin-bottom:8px;letter-spacing:.05em}
-  input[type="text"]{width:100%;font-family:inherit;font-size:18px;padding:13px 16px;border:4px solid var(--foreground);border-radius:14px;background:var(--background);color:var(--foreground)}
+  input[type="text"]{width:100%;font-family:inherit;font-size:18px;padding:13px 16px;border:4px solid var(--foreground);border-radius:14px;background:var(--card);color:var(--foreground)}
   input[type="text"]::placeholder{color:var(--placeholder)}
 
-  .btn{display:block;width:100%;margin-top:16px;padding:15px;font-family:inherit;font-size:18px;font-weight:700;letter-spacing:.1em;color:var(--background);background:var(--foreground);border:4px solid var(--foreground);border-radius:14px;cursor:pointer;transition:transform .08s,opacity .2s;-webkit-tap-highlight-color:transparent}
+  .btn{display:block;width:100%;margin-top:16px;padding:15px;font-family:inherit;font-size:18px;font-weight:700;letter-spacing:.1em;color:var(--card);background:var(--primary);border:4px solid var(--primary);border-radius:14px;cursor:pointer;transition:transform .08s,opacity .2s;-webkit-tap-highlight-color:transparent}
   .btn:active{transform:scale(.97)}
   .btn:disabled{opacity:.2;transform:none;cursor:default}
-  .btn.ghost{background:var(--background);color:var(--foreground)}
+  .btn.ghost{background:var(--card);color:var(--primary)}
 
   .load{text-align:center;padding:60px 0}
   .load>p{font-family:var(--font-display);font-weight:600;font-size:22px;margin-bottom:12px}
   .load>p.judging-label{font-family:var(--font-sans);font-size:17px;font-weight:700}
-  .bar{height:30px;border:5px solid var(--foreground);border-radius:12px;padding:3px;background:var(--background)}
-  .bar i{display:block;height:100%;width:0;background:var(--foreground);border-radius:4px}
+  .bar{height:30px;border:5px solid var(--foreground);border-radius:12px;padding:3px;background:var(--card)}
+  .bar i{display:block;height:100%;width:0;background:var(--primary);border-radius:4px}
   .loading-bar{animation:loading-fill 1.3s steps(9) forwards}
   @keyframes loading-fill{to{width:100%}}
   .spin{width:92px;height:92px;margin:0 auto 18px;position:relative;animation:rotate-spinner 1s steps(12) infinite}
@@ -92,9 +81,9 @@
   .hint{font-size:13px;color:var(--gray);margin-bottom:18px}
   .opts{display:grid;gap:10px}
   .opts.two{grid-template-columns:1fr 1fr}
-  .opt{font-family:inherit;font-size:17px;font-weight:700;color:var(--foreground);padding:14px 8px;border:4px solid var(--foreground);border-radius:14px;background:var(--background);cursor:pointer;transition:background .12s,color .12s,transform .08s;-webkit-tap-highlight-color:transparent}
+  .opt{font-family:inherit;font-size:17px;font-weight:700;color:var(--foreground);padding:14px 8px;border:4px solid var(--foreground);border-radius:14px;background:var(--card);cursor:pointer;transition:background .12s,color .12s,transform .08s;-webkit-tap-highlight-color:transparent}
   .opt:active{transform:scale(.97)}
-  .opt.sel{background:var(--foreground);color:var(--background)}
+  .opt.sel{background:var(--primary);border-color:var(--primary);color:var(--card)}
 
   .rlabel{text-align:center;font-size:14px;color:var(--gray);font-weight:700}
   .score{text-align:center;font-family:var(--font-display);font-weight:800;font-size:84px;line-height:1;margin:8px 0 4px}
@@ -105,10 +94,10 @@
   .rv:last-of-type{border-bottom:3px solid var(--light)}
   .rv .q{font-size:15px}
   .tag{font-size:13px;font-weight:700;border:3px solid var(--foreground);border-radius:999px;padding:1px 10px;white-space:nowrap}
-  .tag.ok{background:var(--foreground);color:var(--background)}
+  .tag.ok{background:var(--primary);border-color:var(--primary);color:var(--card)}
 
-  .quiz-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.85)}
-  .dlg{display:block;width:calc(100% - 48px);max-width:330px;background:var(--background);border:5px solid var(--foreground);border-radius:20px;padding:26px 20px 20px;text-align:center;animation:dialog-in .4s cubic-bezier(.2,1.5,.4,1) both}
+  .quiz-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(255,245,249,.85)}
+  .dlg{display:block;width:calc(100% - 48px);max-width:330px;background:var(--card);border:5px solid var(--foreground);border-radius:20px;padding:26px 20px 20px;text-align:center;animation:dialog-in .4s cubic-bezier(.2,1.5,.4,1) both}
   @keyframes dialog-in{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
   .dlg .kicker{font-family:var(--font-display);font-weight:800;font-size:14px;letter-spacing:.2em;color:var(--gray)}
   .dlg .m1{font-size:22px;font-weight:700;line-height:1.5;letter-spacing:normal;margin:6px 0 14px}
@@ -127,7 +116,7 @@
   @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
   .boo{display:inline-block;font-family:var(--font-display);font-weight:800;font-size:13px;letter-spacing:.15em;border:3px solid var(--foreground);border-radius:999px;padding:1px 12px;transform:rotate(-6deg);margin-bottom:10px}
 
-  .bit{position:fixed;top:-14px;z-index:60;pointer-events:none;background:var(--foreground);border-radius:2px;animation:confetti-fall var(--fall-duration) cubic-bezier(.25,.6,.4,1) var(--fall-delay) forwards}
+  .bit{position:fixed;top:-14px;z-index:60;pointer-events:none;background:var(--primary);border-radius:2px;animation:confetti-fall var(--fall-duration) cubic-bezier(.25,.6,.4,1) var(--fall-delay) forwards}
   @keyframes confetti-fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--drift),110vh) rotate(var(--rotation))}}
 
   @media (max-width:360px){.big{font-size:82px}.opt{font-size:15px}}
@@ -144,16 +133,16 @@
 const QUIZ = {
   name: "1級",
   version: 2,
-  // keys: 全部の組で、どれか1つの言葉が答えに入っていれば正解（長い答えは一字一句そろえなくてOK）
+  // 正解は一言一句そろっている時だけ（空白・記号・全角半角・ひらがな/カタカナの違いだけ見逃す）
   questions: [
-    { kind: "write", text: "いちばん好きな食べ物？", placeholder: "ここに書いてね", answer: ["オレオ"], keys: [["オレオ"]] },
-    { kind: "write", text: "今ハマってること？", placeholder: "ここに書いてね", answer: ["プリキュアの変身シーンを見ること"], keys: [["変身シーン"]] },
-    { kind: "write", text: "水耕栽培に興味を持った理由？", placeholder: "ここに書いてね", answer: ["植物の成長を感じられるから"], keys: [["成長"]] },
-    { kind: "write", text: "私の今の筆箱？", placeholder: "ここに書いてね", answer: ["世界一可愛いハチドリ"], keys: [["ハチドリ"]] },
-    { kind: "write", text: "私の飼っているペット？", placeholder: "ここに書いてね", answer: ["宇宙で最も愛されているダックスフンドととまる、宇宙一イケメンみる"], keys: [["とまる"], ["みる"]] },
-    { kind: "write", text: "オレオの好きな食べ方？", placeholder: "ここに書いてね", answer: ["牛乳に漬けて食べる"], keys: [["牛乳"]] },
-    { kind: "write", text: "私のスマホのホーム画面？", placeholder: "ここに書いてね", answer: ["プリキュア感謝祭のイラスト"], keys: [["感謝祭"]] },
-    { kind: "write", text: "私の最近ハマってる私の好きな声のプリキュア？", placeholder: "ここに書いてね", answer: ["キュアスカーレット"], keys: [["スカーレット"]] }
+    { kind: "write", text: "いちばん好きな食べ物？", placeholder: "ここに書いてね", answer: ["オレオ"] },
+    { kind: "write", text: "今ハマってること？", placeholder: "ここに書いてね", answer: ["プリキュアの変身シーンを見ること"] },
+    { kind: "write", text: "水耕栽培に興味を持った理由？", placeholder: "ここに書いてね", answer: ["植物の成長を感じられるから"] },
+    { kind: "write", text: "私の今の筆箱？", placeholder: "ここに書いてね", answer: ["世界一可愛いハチドリ"] },
+    { kind: "write", text: "私の飼っているペット？", placeholder: "ここに書いてね", answer: ["宇宙で最も愛されているダックスフンドととまる、宇宙一イケメンみる"] },
+    { kind: "write", text: "オレオの好きな食べ方？", placeholder: "ここに書いてね", answer: ["牛乳に漬けて食べる"] },
+    { kind: "write", text: "私のスマホのホーム画面？", placeholder: "ここに書いてね", answer: ["プリキュア感謝祭のイラスト"] },
+    { kind: "write", text: "私の最近ハマってる私の好きな声のプリキュア？", placeholder: "ここに書いてね", answer: ["キュアスカーレット"] }
   ]
 };
 
@@ -163,16 +152,14 @@ const RESULT_SUBMIT_URL = "";
 function normalizeAnswer(v){
   return v.normalize("NFKC").toLowerCase()
     .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
-    .replace(/[\s・.。、,!！?？~〜-]/g, "")
-    .replace(/(ちゃん|さん|くん)$/, "");
+    .replace(/[\s・.。、,!！?？~〜-]/g, "");
 }
 function sameAnswers(p, a){ return p.length === a.length && p.every(x => a.includes(x)); }
 function isCorrect(q, picks){
   if (q.kind === "write"){
     const ans = normalizeAnswer(picks[0] || "");
     if (!ans) return false;
-    if (q.answer.some(c => normalizeAnswer(c) === ans)) return true;
-    return (q.keys || []).length > 0 && q.keys.every(group => group.some(k => ans.includes(normalizeAnswer(k))));
+    return q.answer.some(c => normalizeAnswer(c) === ans);
   }
   return sameAnswers(picks, q.answer);
 }
