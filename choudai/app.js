@@ -110,7 +110,7 @@ function lobby(s) {
     <p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
     <a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noreferrer">LINEで招待する</a>
     <button class="btn g" id="copy">招待リンクをコピー</button>
-    ${s.me === 0 ? `<button class="btn" id="start" ${need > 0 ? "disabled" : ""}>${s.players.length}人で始める</button>` : ""}${exitBtn(s)}`);
+    ${s.me === 0 && need <= 0 ? `<button class="btn" id="start">${s.players.length}人で始める</button>` : ""}${exitBtn(s)}`);
   on("copy", async () => { try { await navigator.clipboard.writeText(text); toast("コピーしたよ"); } catch { prompt("このリンクを送ってね", roomUrl(s.code)); } });
   if (need <= 0) on("start", () => send("start"));
 }
