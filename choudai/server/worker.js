@@ -6,13 +6,18 @@ const ORIGINS = ["https://usagi-binky.github.io"];
 const ROOM_TTL = 24 * 60 * 60 * 1000;
 export const MIN = 3, MAX = 6;
 const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const goldFor = (n) => (n >= 5 ? 2 : 1);                    // 宝箱の数。5人からは2個
+const held = (room) => room.treasures || [room.treasure];   // 宝箱を持っている人の番号（前の版で始まった部屋も読める）
 
 /* ---------- ルール（純粋な関数） ---------- */
 export function newGame(room) {
   const n = room.players.length;
   room.status = "playing";
   room.first = room.first == null ? rnd(n) : (room.first + 1) % n;
-  room.start = room.treasure = rnd(n);
+  const seats = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = rnd(i + 1); [seats[i], seats[j]] = [seats[j], seats[i]]; }
+  room.treasures = seats.slice(0, goldFor(n));
+  room.starts = [...room.treasures];
   room.turn = 1;
   room.endAt = n + 2 + rnd(n);   // 突然終わる。幅をちょうど人数分にすると、席の有利不利が消える（4人なら6〜9）
   room.log = [];
@@ -59,8 +64,7 @@ export function act(room, me, a) {
     if (room.phase !== "pick") return { ok: true, stale: true };
     const to = Number(a.to);
     if (!room.askers.includes(to)) return E("「ちょうだい」と言った人から選んでね");
-    if (room.treasure === me) room.treasure = to;
-    else if (room.treasure === to) room.treasure = me;
+    room.treasures = held(room).map((x) => (x === me ? to : x === to ? me : x));
     room.log.push({ h: me, to });
     room.phase = "done";
     return { ok: true };
@@ -70,7 +74,7 @@ export function act(room, me, a) {
     if (room.phase !== "done") return { ok: true, stale: true };
     if (room.turn >= room.endAt) {
       room.status = "over"; room.phase = null;
-      room.players[room.treasure].wins += 1;
+      held(room).forEach((i) => { room.players[i].wins += 1; });
     } else { room.turn += 1; beginTurn(room); }
     return { ok: true };
   }
@@ -78,7 +82,7 @@ export function act(room, me, a) {
 }
 // その人が見ていいものだけを返す
 export function view(room, me) {
-  const v = { code: room.code, rev: room.rev, me, status: room.status, min: MIN, max: MAX,
+  const v = { code: room.code, rev: room.rev, me, status: room.status, min: MIN, max: MAX, gold: goldFor(room.players.length),
     players: room.players.map((p) => ({ name: p.name, wins: p.wins })) };
   if (room.status === "playing") {
     v.turn = room.turn; v.holder = room.holder; v.phase = room.phase;
@@ -86,10 +90,10 @@ export function view(room, me) {
     v.said = me in room.want ? room.want[me] : null;
     v.askers = room.askers;
     // 中身は鍵の人だけ。交換したあとは、本人にも送らない
-    if (me === room.holder && room.phase !== "done") v.mine = room.treasure === me;
+    if (me === room.holder && room.phase !== "done") v.mine = held(room).includes(me);
     if (me === room.holder && room.phase === "done") v.swapped = room.log[room.log.length - 1].to != null; // 相手の名前は、本人の画面にも残さない（のぞき見対策）
   }
-  if (room.status === "over") { v.winner = room.treasure; v.start = room.start; v.log = room.log; }
+  if (room.status === "over") { v.winners = held(room); v.starts = room.starts || [room.start]; v.winner = v.winners[0]; v.start = v.starts[0]; v.log = room.log; }
   return v;
 }
 

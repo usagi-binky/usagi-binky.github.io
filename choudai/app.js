@@ -66,7 +66,7 @@ function home(join = "") {
   const last = store.get("last"), lt = last && store.get("room:" + last);
   draw(`<h1>ちょうだい</h1><p class="s">最後に宝箱を持ってた人の勝ち</p>
     <div class="panel"><ul class="rules">
-      <li><i>1</i><span>1人1箱。宝箱は1個だけで、自分のもまだ知らない</span></li>
+      <li><i>1</i><span>1人1箱。宝箱は1個だけ（5人からは2個）。自分の中身もまだ知らない</span></li>
       <li><i>2</i><span>鍵が来た人だけ、自分の箱をこっそり見る。<b>顔に出さないで</b></span></li>
       <li><i>3</i><span>ほしかったら、声に出して<b>「ちょうだい！」</b></span></li>
       <li><i>4</i><span>言われたら、その中の1人と必ず交換。誰と交換したかは秘密</span></li>
@@ -107,7 +107,7 @@ function lobby(s) {
   const text = `「ちょうだい」で遊ぼう！あいことばは ${s.code}\n${roomUrl(s.code)}`, need = s.min - s.players.length;
   draw(`<div class="panel"><p class="xs">あいことば</p><div class="big">${esc(s.code)}</div></div>
     <ul class="plist">${s.players.map((p, i) => `<li><span>${esc(p.name)}${i === s.me ? "（あなた）" : ""}</span>${p.wins ? `<span>${p.wins}勝</span>` : ""}</li>`).join("")}</ul>
-    <p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
+    ${need <= 0 ? `<p class="s">${s.players.length}人だから、<b>宝箱は${s.gold || 1}個</b></p>` : ""}<p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
     <a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noreferrer">LINEで招待する</a>
     <button class="btn g" id="copy">招待リンクをコピー</button>
     ${s.me === 0 && need <= 0 ? `<button class="btn" id="start">${s.players.length}人で始める</button>` : ""}${exitBtn(s)}`);
@@ -158,19 +158,23 @@ function others(s) {
     ${s.askers.length ? `<p class="s">${who}</p>` : ""}<p class="s">${H}が鍵を次の人に渡すよ</p>${exitBtn(s)}`);
 }
 function over(s) {
-  const w = s.winner; let t = s.start;
+  const W = s.winners || [s.winner], starts = s.starts || [s.start]; let T = [...starts];
   const log = s.log.map((l, i) => {
     let mv = "";
-    if (l.to != null && t === l.h) { t = l.to; mv = `<b>　宝箱が${nm(t)}へ</b>`; } else if (l.to != null && t === l.to) { t = l.h; mv = `<b>　宝箱が${nm(t)}へ</b>`; }
+    if (l.to != null) {
+      const a = T.includes(l.h), b = T.includes(l.to);
+      if (a && b) mv = "<b>　宝箱どうし！</b>"; else if (a || b) mv = `<b>　宝箱が${nm(a ? l.to : l.h)}へ</b>`;
+      T = T.map((x) => (x === l.h ? l.to : x === l.to ? l.h : x));
+    }
     return `<li>${i + 1}　${nm(l.h)}${l.to == null ? "　交換なし" : ` ⇄ ${nm(l.to)}`}${mv}</li>`;
   }).join("");
   const id = `${s.code}:${s.rev}`, again = app.opened === id;
   draw(`<h2 id="ttl">${again ? "" : "おしまい。箱が開く…"}</h2>
-    <div class="boxes">${s.players.map((p, i) => `<div class="${i === w ? "" : "lose"}">${box(false, false, "cl")}${box(true, i === w, "op")}${esc(p.name)}</div>`).join("")}</div>
-    <div class="late"><p class="s">${s.players.map((p) => `${esc(p.name)} ${p.wins}勝`).join("　")}</p>
-    <details class="panel log"><summary>宝箱がどう動いたか見る</summary><ol><li>はじめ　<b>${nm(s.start)}が宝箱</b></li>${log}</ol></details><div class="grow"></div>
+    <div class="boxes ${s.players.length !== 4 ? "many" : ""}">${s.players.map((p, i) => `<div class="${W.includes(i) ? "" : "lose"}">${box(false, false, "cl")}${box(true, W.includes(i), "op")}${esc(p.name)}</div>`).join("")}</div>
+    <div class="late"><p class="s">${s.players.map((p) => `<span class="nw">${esc(p.name)} ${p.wins}勝</span>`).join("　")}</p>
+    <details class="panel log"><summary>宝箱がどう動いたか見る</summary><ol><li>はじめ　<b>${starts.map(nm).join("と")}が宝箱</b></li>${log}</ol></details><div class="grow"></div>
     ${s.me === 0 ? `<button class="btn" id="again">もう一回</button>` : `<p class="s">${nm(0)}が「もう一回」を押すのを待ってるよ</p>`}${exitBtn(s)}</div>`, again);
-  const open = () => { if (app.s !== s && app.s?.status !== "over") return; app.opened = id; $app.className = "open"; $("ttl").textContent = w === s.me ? "あなたの勝ち！" : `${s.players[w].name}の勝ち`; };
+  const open = () => { if (app.s !== s && app.s?.status !== "over") return; app.opened = id; $app.className = "open"; $("ttl").textContent = [...W].sort((a, b) => (b === s.me) - (a === s.me)).map((i) => (i === s.me ? "あなた" : s.players[i].name)).join("と") + (W.includes(s.me) ? "の勝ち！" : "の勝ち"); };
   if (again) open(); else setTimeout(open, 2200);
   on("again", () => send("start"));
 }
