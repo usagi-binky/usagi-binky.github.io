@@ -64,7 +64,7 @@ const send = (type, more = {}) => busy(async () => take((await api("/api/act", {
 /* ---------- はじめの画面 ---------- */
 function home(join = "") {
   const last = store.get("last"), lt = last && store.get("room:" + last);
-  draw(`<h1>ちょうだい</h1><p class="s">最後に宝箱を持ってた人の勝ち</p>
+  draw(`<h1>宝箱ちょうだい</h1><p class="s">最後に宝箱を持ってた人の勝ち</p>
     <div class="panel"><ul class="rules">
       <li><i>1</i><span>1人1箱。宝箱は1個だけ（5人からは2個）。自分の中身もまだ知らない</span></li>
       <li><i>2</i><span>鍵が来た人だけ、自分の箱をこっそり見る。<b>顔に出さないで</b></span></li>
@@ -104,7 +104,7 @@ function render() {
 }
 const waitText = (s) => (s.waiting ? `あと${s.waiting}人が迷い中` : "");
 function lobby(s) {
-  const text = `「ちょうだい」で遊ぼう！あいことばは ${s.code}\n${roomUrl(s.code)}`, need = s.min - s.players.length;
+  const text = `「宝箱ちょうだい」で遊ぼう！あいことばは ${s.code}\n${roomUrl(s.code)}`, need = s.min - s.players.length;
   draw(`<div class="panel"><p class="xs">あいことば</p><div class="big">${esc(s.code)}</div></div>
     <ul class="plist">${s.players.map((p, i) => `<li><span>${esc(p.name)}${i === s.me ? "（あなた）" : ""}</span>${p.wins ? `<span>${p.wins}勝</span>` : ""}</li>`).join("")}</ul>
     ${need <= 0 ? `<p class="s">${s.players.length}人だから、<b>宝箱は${s.gold || 1}個</b></p>` : ""}<p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
