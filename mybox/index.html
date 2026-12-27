@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>じぶん用 Prompt Box</title>
-<meta name="claude:search" content="よく使うプロンプトをためて、1タップでコピーできる自分用の一覧です。検索、分類、追加、編集、削除ができます。Googleのアプリのようなシンプルな見た目です。">
+<meta name="claude:search" content="よく使うプロンプトをためて、1タップでコピーできる自分用の一覧です。検索、分類、追加、編集、削除ができます。iCloudのメモのようなシンプルな見た目です。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
@@ -9,8 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="mybox">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#131314" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#fff;--tx:#1f1f1f;--sub:#5f6368;--line:#e3e3e3;--field:#eef1f6;--on:#d3e3fd;--fab:#c2e7ff;--fabtx:#001d35;--ac:#0b57d0;--actx:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#131314;--tx:#e3e3e3;--sub:#a8abaf;--line:#333537;--field:#282a2c;--on:#004a77;--fab:#004a77;--fabtx:#c2e7ff;--ac:#a8c7fa;--actx:#062e6f}}
@@ -40,7 +42,23 @@ textarea{height:34vh;resize:vertical}
 .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.acts button{padding:8px 18px;border-radius:20px;color:var(--ac)}
 .acts .main{background:var(--ac);color:var(--actx)}#del{margin-right:auto}
 #toast{position:fixed;left:16px;bottom:32px;background:#303134;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9}
+/* iCloud風の見た目 */
+:root{--bg:#f2f2f7;--card:#fff;--tx:#000;--sub:#8e8e93;--line:#d1d1d6;--field:#e3e3e9;--on:#007aff;--fab:#007aff;--fabtx:#fff;--ac:#007aff;--actx:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--sub:#8e8e93;--line:#38383a;--field:#1c1c1e;--on:#0a84ff;--fab:#0a84ff;--fabtx:#fff;--ac:#0a84ff;--actx:#fff}}
+body{font-family:"Google Sans","Noto Sans JP",sans-serif}
+h1{font-size:34px;margin:8px 4px 10px;line-height:1.3}
+#q{border-radius:12px;padding:9px 16px}
+.chips button{border:0;border-radius:20px;background:var(--card);padding:6px 16px}
+.chips button[aria-pressed=true]{background:var(--on);color:#fff}
+#list{background:var(--card);border-radius:18px;overflow:hidden;margin-top:12px}
+#list:empty{display:none}
+.row{background:var(--card);padding-left:16px}.swipe:last-child{border-bottom:0}
+.open b{font-weight:700}
+#fab{border-radius:50%}
+dialog{background:var(--card)}
+#pick button{background:var(--bg)}
 </style></head><body><main>
+<h1>プロンプト</h1>
 <input id="q" type="search" placeholder="プロンプトを検索" aria-label="検索">
 <div class="chips" id="chips"></div>
 <div id="list"></div><p id="msg">読み込み中…</p>
