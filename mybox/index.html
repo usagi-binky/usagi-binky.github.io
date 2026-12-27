@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>じぶん用 Prompt Box</title>
+<meta name="claude:search" content="よく使うプロンプトをためて、1タップでコピーできる自分用の一覧です。検索、分類、追加、編集、削除ができます。Googleのアプリのようなシンプルな見た目です。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="mybox">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#131314" media="(prefers-color-scheme:dark)">
+<style>
+:root{--bg:#fff;--tx:#1f1f1f;--sub:#5f6368;--line:#e3e3e3;--field:#eef1f6;--on:#d3e3fd;--fab:#c2e7ff;--fabtx:#001d35;--ac:#0b57d0;--actx:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#131314;--tx:#e3e3e3;--sub:#a8abaf;--line:#333537;--field:#282a2c;--on:#004a77;--fab:#004a77;--fabtx:#c2e7ff;--ac:#a8c7fa;--actx:#062e6f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Roboto,"Noto Sans JP",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 100px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
+#q{width:100%;border:0;border-radius:28px;background:var(--field);padding:14px 22px;outline-offset:2px}
+.chips{display:flex;gap:8px;margin:14px 0 4px;overflow-x:auto}
+.chips button{border:1px solid var(--line);border-radius:10px;padding:5px 16px;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--on);border-color:var(--on)}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.open{flex:1;min-width:0;text-align:left;padding:14px 0}
+.open b,.open span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.open b{font-weight:500}.open span{font-size:13px;color:var(--sub)}
+.cp{width:52px;height:52px;color:var(--ac);flex:none}
+#msg{color:var(--sub);text-align:center;padding:40px 0}
+#fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);width:60px;height:60px;border-radius:18px;background:var(--fab);color:var(--fabtx);font-size:32px;box-shadow:0 2px 8px #0003}
+dialog{width:min(560px,calc(100% - 24px));border:0;border-radius:24px;background:var(--bg);color:var(--tx);padding:20px;box-shadow:0 8px 32px #0006}
+dialog::backdrop{background:#0007}
+dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:transparent;padding:10px 12px;margin-bottom:10px}
+textarea{height:34vh;resize:vertical}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.acts button{padding:8px 18px;border-radius:20px;color:var(--ac)}
+.acts .main{background:var(--ac);color:var(--actx)}#del{margin-right:auto}
+#toast{position:fixed;left:16px;bottom:32px;background:#303134;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9}
+</style></head><body><main>
+<input id="q" type="search" placeholder="プロンプトを検索" aria-label="検索">
+<div class="chips" id="chips"></div>
+<div id="list"></div><p id="msg">読み込み中…</p>
+</main>
+<button id="fab" aria-label="追加" hidden>＋</button>
+<dialog id="dlg">
+<input id="t" placeholder="名前" maxlength="60" aria-label="名前">
+<div class="chips" id="pick" style="margin:0 0 10px"></div>
+<textarea id="b" placeholder="プロンプト本文" maxlength="8000" aria-label="本文"></textarea>
+<div class="acts"><button id="del">削除</button><button id="close">閉じる</button><button id="copy">コピー</button><button id="save" class="main">保存</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script>
+const CATS=['作る','勉強','文章'],$=id=>document.getElementById(id);
+let col,items=[],cat='すべて',cur=null,pick=CATS[0],busy=false,armed=false;
+function toast(s){const t=$('toast');($('dlg').open?$('dlg'):document.body).append(t);t.textContent=s;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',1800)}
+async function copy(s){try{await navigator.clipboard.writeText(s);toast('コピーしました')}catch(e){open(items.find(i=>i.body===s));$('b').select();toast('長押しでコピーしてね')}}
+function chips(el,names,sel,fn){el.replaceChildren(...names.map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===sel);b.onclick=()=>fn(n);return b}))}
+function render(){
+ chips($('chips'),['すべて',...CATS],cat,n=>{cat=n;render()});
+ const q=$('q').value.trim().toLowerCase();
+ const v=items.filter(i=>(cat==='すべて'||i.cat===cat)&&(i.title+i.body).toLowerCase().includes(q));
+ $('list').replaceChildren(...v.map(i=>{const r=document.createElement('div');r.className='row';
+  r.innerHTML='<button class="open"><b></b><span></span></button><button class="cp" aria-label="コピー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="12" height="13" rx="2"/><path d="M15 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4"/></svg></button>';
+  r.querySelector('b').textContent=i.title;r.querySelector('span').textContent=i.body;
+  r.firstChild.onclick=()=>open(i);r.lastChild.onclick=()=>copy(i.body);return r}));
+ $('msg').textContent=v.length?'':items.length?'見つからなかった':'右下の＋から追加できます';
+}
+function setPick(n){pick=n;chips($('pick'),CATS,n,setPick)}
+function draft(){if(!cur)try{localStorage.setItem('draft',JSON.stringify([$('t').value,$('b').value,pick]))}catch(e){}}
+function open(i){cur=i||null;armed=false;$('del').textContent='削除';let d=['','',CATS.includes(cat)?cat:CATS[0]];
+ if(!i)try{d=JSON.parse(localStorage.getItem('draft'))||d}catch(e){}
+ $('t').value=i?i.title:d[0];$('b').value=i?i.body:d[1];setPick(i?i.cat:d[2]);$('del').hidden=!i;if(!$('dlg').open)$('dlg').showModal()}
+async function write(fn,ok){if(busy)return;busy=true;try{await fn();toast(ok);$('dlg').close();return true}catch(e){toast('保存できなかった。もう一度試してね')}finally{busy=false}}
+$('q').oninput=render;$('fab').onclick=()=>open();$('close').onclick=()=>$('dlg').close();
+$('t').oninput=$('b').oninput=draft;
+$('copy').onclick=()=>{const s=$('b').value;navigator.clipboard.writeText(s).then(()=>toast('コピーしました')).catch(()=>{$('b').select();toast('長押しでコピーしてね')})};
+$('save').onclick=async()=>{const body=$('b').value.trim();if(!body)return toast('本文を入れてね');
+ const data={title:$('t').value.trim()||body.slice(0,20),body,cat:pick,at:cur?cur.at:Date.now()};
+ const isNew=!cur;
+ if(await write(()=>col.doc(cur?cur.id:'p'+Date.now()).set(data),'保存しました')&&isNew)try{localStorage.removeItem('draft')}catch(e){}};
+$('del').onclick=()=>{if(!armed){armed=true;$('del').textContent='本当に削除';return}write(()=>col.doc(cur.id).delete(),'削除しました')};
+// 保存先はこの端末の中（localStorage）
+const KEY='mybox.prompts',SEED=[{"id": "p4", "title": "作る前に案を出して", "cat": "作る", "body": "作る前に、案を2〜3個と、それぞれの画面の画像を見せてください。私が選んで「作って」と言うまでは作らないでください。", "at": 4}, {"id": "p3", "title": "UIをシンプルに", "cat": "作る", "body": "Googleのアプリのような、シンプルな見た目にしてください。余白を広めにして、差し色は1つだけにしてください。", "at": 3}, {"id": "p2", "title": "説明は結論から", "cat": "勉強", "body": "先に結論、あとで理由の順で説明してください。知っていそうな内容につなげて、途中式は省かないでください。", "at": 2}, {"id": "p1", "title": "文章を自然に直す", "cat": "文章", "body": "次の文章を、意味を変えずに自然な言い方に直してください。直した所と理由も短く教えてください。", "at": 1}];
+function local(){let cb;const read=()=>{const v=localStorage.getItem(KEY);return v?JSON.parse(v):SEED};
+ const emit=()=>cb({docs:read().map(({id,...v})=>({id,data:()=>v}))});
+ const save=a=>{localStorage.setItem(KEY,JSON.stringify(a));emit()};
+ addEventListener('storage',e=>{if(e.key===KEY)emit()});
+ return{onSnapshot(f,err){cb=f;try{emit()}catch(e){err(e)}},doc:id=>({set:async v=>save([...read().filter(i=>i.id!==id),{id,...v}]),delete:async()=>save(read().filter(i=>i.id!==id))})}}
+col=local();
+col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);$('fab').hidden=false;render()},()=>$('msg').textContent='読み込めませんでした');
+navigator.storage?.persist?.();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
