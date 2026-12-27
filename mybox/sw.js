@@ -1,5 +1,5 @@
 // ネットにつながる時は新しい版を取り、つながらない時は保存した版を出す
-const C='mybox-v2',FILES=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'];
+const C='mybox-v4',FILES=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

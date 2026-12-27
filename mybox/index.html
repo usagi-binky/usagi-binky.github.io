@@ -27,7 +27,10 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;backgroun
 #toast button{color:#a8c7fa;margin-left:16px}
 .open{flex:1;min-width:0;text-align:left;padding:14px 0}
 .open b,.open span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.open b{font-weight:500}.open span{font-size:13px;color:var(--sub)}
-.cp{width:52px;height:52px;color:var(--ac);flex:none}
+.th{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--field);margin-right:12px;flex:none}
+#pv{display:block;max-width:100%;max-height:24vh;border-radius:10px;margin:8px 0}
+[hidden]{display:none!important}
+.cp{width:44px;height:52px;color:var(--ac);flex:none}
 #msg{color:var(--sub);text-align:center;padding:40px 0}
 #fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);width:60px;height:60px;border-radius:18px;background:var(--fab);color:var(--fabtx);font-size:32px;box-shadow:0 2px 8px #0003}
 dialog{width:min(560px,calc(100% - 24px));border:0;border-radius:24px;background:var(--bg);color:var(--tx);padding:20px;box-shadow:0 8px 32px #0006}
@@ -47,27 +50,43 @@ textarea{height:34vh;resize:vertical}
 <input id="t" placeholder="名前" maxlength="60" aria-label="名前">
 <div class="chips" id="pick" style="margin:0 0 10px"></div>
 <textarea id="b" placeholder="プロンプト本文" maxlength="8000" aria-label="本文"></textarea>
+<label style="color:var(--ac);cursor:pointer">画像を選ぶ<input id="file" type="file" accept="image/*" hidden></label> <button id="rm" type="button" style="color:var(--sub);margin-left:12px">画像を外す</button> <button id="ci" type="button" style="color:var(--ac);margin-left:12px">画像をコピー</button>
+<img id="pv" alt="添付した画像">
 <div class="acts"><button id="del">削除</button><button id="close">閉じる</button><button id="copy">コピー</button><button id="save" class="main">保存</button></div>
 </dialog>
 <dialog id="kd"><form id="kf"><p style="margin-top:0">合言葉を入れてね<br><small style="color:var(--sub)">はじめての人が入れた言葉が、そのまま合言葉になります（8文字以上）</small></p>
 <input id="k" type="password" autocomplete="current-password" aria-label="合言葉"><div id="kerr" style="color:#d93025;font-size:14px"></div><div class="acts"><button class="main">決定</button></div></form></dialog>
+<dialog id="td"><form id="tf"><input id="tn" maxlength="12" placeholder="新しいタブの名前" aria-label="新しいタブの名前"><div class="acts" style="margin:0 0 8px"><button type="button" onclick="$('td').close()">閉じる</button><button class="main">追加</button></div></form><div id="tl"></div></dialog>
 <div id="toast" role="status"></div>
 <script>
-const CATS=['作る','勉強','文章'],$=id=>document.getElementById(id);
-let col,items=[],cat='すべて',cur=null,pick=CATS[0],busy=false,armed=false;
+let CATS=['作る','勉強','文章'];const $=id=>document.getElementById(id);
+let col,items=[],cat='すべて',cur=null,pick='作る',busy=false,armed=false;
 function toast(s,label,fn){const t=$('toast');($('dlg').open?$('dlg'):document.body).append(t);t.textContent=s;if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.style.display='none';fn()};t.append(b)}t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',fn?6000:1800)}
 async function copy(s){try{await navigator.clipboard.writeText(s);toast('コピーしました')}catch(e){open(items.find(i=>i.body===s));$('b').select();toast('長押しでコピーしてね')}}
 function chips(el,names,sel,fn){el.replaceChildren(...names.map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===sel);b.onclick=()=>fn(n);return b}))}
 function render(){
  chips($('chips'),['すべて',...CATS],cat,n=>{cat=n;render()});
+ const plus=document.createElement('button');plus.textContent='＋タブ';plus.style.color='var(--ac)';plus.onclick=()=>{tabList();$('tn').value='';$('td').showModal()};$('chips').append(plus);
  const q=$('q').value.trim().toLowerCase();
  const v=items.filter(i=>(cat==='すべて'||i.cat===cat)&&(i.title+i.body).toLowerCase().includes(q));
  $('list').replaceChildren(...v.map(i=>{const r=document.createElement('div');r.className='row';
   r.innerHTML='<button class="open"><b></b><span></span></button><button class="cp" aria-label="コピー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="12" height="13" rx="2"/><path d="M15 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4"/></svg></button>';
   r.querySelector('b').textContent=i.title;r.querySelector('span').textContent=i.body;
-  r.firstChild.onclick=()=>open(i);r.lastChild.onclick=()=>copy(i.body);return swipe(r,i)}));
+  r.firstChild.onclick=()=>open(i);r.lastChild.onclick=()=>copy(i.body);
+  if(i.img){const t=document.createElement('img');t.className='th';t.alt='';t.draggable=false;t.onclick=()=>open(i);r.prepend(t);image(i).then(d=>t.src=d).catch(()=>{});
+   const c=document.createElement('button');c.className='cp';c.setAttribute('aria-label','画像をコピー');c.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 18l5-5 3 3 3-3 3 3"/></svg>';c.onclick=()=>copyImage(image(i));r.append(c)}
+  return swipe(r,i)}));
  $('msg').textContent=v.length?'':items.length?'見つからなかった':'右下の＋から追加できます';
 }
+// 画像：一覧には控えを使い、選んだ画像は小さくしてから保存する
+const cache=new Map();let shot; // shot は undefined=そのまま、null=外す、文字列=新しい画像
+function image(i){const k=i.id+':'+i.img;if(!cache.has(k)){const p=api('/'+i.id+'/image').then(r=>r.data);p.catch(()=>cache.delete(k));cache.set(k,p)}return cache.get(k)}
+function load(src){return new Promise((ok,ng)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=ng;m.src=src})}
+function draw(m,max){const k=Math.min(1,max/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0,c.width,c.height);return c}
+function copyImage(data){const png=Promise.resolve(data).then(load).then(m=>new Promise(ok=>draw(m,1600).toBlob(ok,'image/png')));
+ try{navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(()=>toast('画像をコピーしました')).catch(()=>toast('コピーできなかった'))}catch(e){toast('この端末では画像をコピーできない')}}
+function show(d){$('pv').hidden=$('rm').hidden=$('ci').hidden=!d;if(d)$('pv').src=d;else $('pv').removeAttribute('src')}
+async function pickImage(f){const u=URL.createObjectURL(f);try{const m=await load(u);let max=1280,d;do{d=draw(m,max).toDataURL('image/jpeg',.85);max*=.8}while(d.length>700000);shot=d;show(d)}catch(e){toast('この画像は読み込めなかった')}finally{URL.revokeObjectURL(u)}}
 // 左にスライドして削除（「元に戻す」付き）
 function swipe(r,i){const w=document.createElement('div');w.className='swipe';w.append(r);let x0=null,dx=0,moved=false;
  r.onpointerdown=e=>{x0=e.clientX;dx=0;moved=false};
@@ -78,17 +97,27 @@ function swipe(r,i){const w=document.createElement('div');w.className='swipe';w.
  r.onpointerup=r.onpointercancel=end;
  r.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
  return w}
+// タブの追加と削除（消したタブのプロンプトは「すべて」に残る）
+function tabList(){$('tl').replaceChildren(...CATS.map(n=>{const r=document.createElement('div'),s=document.createElement('span'),x=document.createElement('button');r.style.cssText='display:flex;justify-content:space-between;padding:6px 0';s.textContent=n;x.type='button';x.textContent='削除';x.style.color='#d93025';
+ x.onclick=()=>{if(x.textContent==='削除'){x.textContent='本当に削除';return}saveCats(CATS.filter(c=>c!==n))};r.append(s,x);return r}))}
+async function saveCats(a){try{await api('/cats',{method:'PUT',body:JSON.stringify(a)},true);setCats(a);if(!['すべて',...a].includes(cat))cat='すべて';tabList();render()}catch(e){toast('保存できなかった')}}
+function setCats(a){CATS=a;localStorage.setItem('mybox.cats',JSON.stringify(a))}
 function setPick(n){pick=n;chips($('pick'),CATS,n,setPick)}
 function draft(){if(!cur)try{localStorage.setItem('draft',JSON.stringify([$('t').value,$('b').value,pick]))}catch(e){}}
-function open(i){cur=i||null;armed=false;$('del').textContent='削除';let d=['','',CATS.includes(cat)?cat:CATS[0]];
+function open(i){cur=i||null;armed=false;$('del').textContent='削除';let d=['','',CATS.includes(cat)?cat:CATS[0]||'すべて'];
  if(!i)try{d=JSON.parse(localStorage.getItem('draft'))||d}catch(e){}
- $('t').value=i?i.title:d[0];$('b').value=i?i.body:d[1];setPick(i?i.cat:d[2]);$('del').hidden=!i;if(!$('dlg').open)$('dlg').showModal()}
+ $('t').value=i?i.title:d[0];$('b').value=i?i.body:d[1];setPick(i?i.cat:d[2]);$('del').hidden=!i;$('file').value='';shot=undefined;show(null);if(i&&i.img)image(i).then(d=>{if(cur===i&&shot===undefined)show(d)}).catch(()=>toast('画像を読み込めなかった'));
+ if(!$('dlg').open)$('dlg').showModal()}
+$('file').onchange=e=>e.target.files[0]&&pickImage(e.target.files[0]);
+$('rm').onclick=()=>{shot=null;show(null)};
+$('ci').onclick=()=>copyImage($('pv').src);
 async function write(fn,ok){if(busy)return;busy=true;try{await fn();toast(ok);$('dlg').close();return true}catch(e){toast('保存できなかった。もう一度試してね')}finally{busy=false}}
 $('q').oninput=render;$('fab').onclick=()=>open();$('close').onclick=()=>$('dlg').close();
 $('t').oninput=$('b').oninput=draft;
 $('copy').onclick=()=>{const s=$('b').value;navigator.clipboard.writeText(s).then(()=>toast('コピーしました')).catch(()=>{$('b').select();toast('長押しでコピーしてね')})};
 $('save').onclick=async()=>{const body=$('b').value.trim();if(!body)return toast('本文を入れてね');
- const data={title:$('t').value.trim()||body.slice(0,20),body,cat:pick,at:cur?cur.at:Date.now()};
+ const data={title:$('t').value.trim()||body.slice(0,20),body,cat:pick,at:cur?cur.at:Date.now(),img:cur?cur.img||0:0};
+ if(shot!==undefined)data.image=shot;
  const isNew=!cur;
  if(await write(()=>col.doc(cur?cur.id:'p'+Date.now()).set(data),'保存しました')&&isNew)try{localStorage.removeItem('draft')}catch(e){}};
 $('del').onclick=()=>{if(!armed){armed=true;$('del').textContent='本当に削除';return}write(()=>col.doc(cur.id).delete(),'削除しました')};
@@ -96,17 +125,20 @@ $('del').onclick=()=>{if(!armed){armed=true;$('del').textContent='本当に削�
 const API='https://mybox-api.usagi-binky.workers.dev/prompts',KEY='mybox.key',CACHE='mybox.cache',OLD='mybox.prompts';
 let cb;
 const emit=a=>cb({docs:a.map(({id,...v})=>({id,data:()=>v}))});
-async function api(path,opt={}){const r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+encodeURIComponent(localStorage.getItem(KEY)||''),'Content-Type':'application/json'}});
+async function api(path,opt={},root){const r=await fetch((root?API.replace(/\/prompts$/,''):API)+path,{...opt,headers:{Authorization:'Bearer '+encodeURIComponent(localStorage.getItem(KEY)||''),'Content-Type':'application/json'}});
  if(r.status===401){askKey('合言葉がちがうみたい');throw Error('key')}if(!r.ok)throw Error(r.status);return r.json()}
 async function sync(){if(!localStorage.getItem(KEY))return askKey();
  try{let a=await api('');
+  const cs=await api('/cats',{},true);if(cs)setCats(cs);
   const old=JSON.parse(localStorage.getItem(OLD)||'null');
   if(old){for(const{id,...v}of old)if(!a.some(i=>i.id===id)&&!/^p[1-4]$/.test(id))await api('/'+id,{method:'PUT',body:JSON.stringify(v)});localStorage.removeItem(OLD);a=await api('')}
   localStorage.setItem(CACHE,JSON.stringify(a));emit(a)}
  catch(e){if(e.message!=='key'){emit(JSON.parse(localStorage.getItem(CACHE)||'[]'));toast('つながらないので、前の一覧を表示中')}}}
 col={doc:id=>({set:async v=>{await api('/'+id,{method:'PUT',body:JSON.stringify(v)});await sync()},delete:async()=>{await api('/'+id,{method:'DELETE'});await sync()}})};
+try{const c=JSON.parse(localStorage.getItem('mybox.cats'));if(c)CATS=c}catch(e){}
 cb=s=>{items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);$('fab').hidden=false;render()};
 function askKey(err){$('kerr').textContent=err||'';$('msg').textContent='';if(!$('kd').open)$('kd').showModal()}
+$('tf').onsubmit=e=>{e.preventDefault();const n=$('tn').value.trim();if(!n||n==='すべて'||CATS.includes(n))return toast('別の名前にしてね');$('tn').value='';saveCats([...CATS,n])};
 $('kf').onsubmit=e=>{e.preventDefault();const k=$('k').value.trim();if(k.length<8){$('kerr').textContent='8文字以上にしてね';return}localStorage.setItem(KEY,k);$('kd').close();sync()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('kd').open)sync()});
 sync();
