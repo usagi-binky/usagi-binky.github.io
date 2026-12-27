@@ -21,7 +21,10 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;backgroun
 .chips{display:flex;gap:8px;margin:14px 0 4px;overflow-x:auto}
 .chips button{border:1px solid var(--line);border-radius:10px;padding:5px 16px;white-space:nowrap}
 .chips button[aria-pressed=true]{background:var(--on);border-color:var(--on)}
-.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.swipe{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.swipe:before{content:"削除";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;background:#d93025;color:#fff;visibility:hidden}.swipe.drag:before{visibility:visible}
+.row{display:flex;align-items:center;position:relative;background:var(--bg);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#toast button{color:#a8c7fa;margin-left:16px}
 .open{flex:1;min-width:0;text-align:left;padding:14px 0}
 .open b,.open span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.open b{font-weight:500}.open span{font-size:13px;color:var(--sub)}
 .cp{width:52px;height:52px;color:var(--ac);flex:none}
@@ -46,11 +49,13 @@ textarea{height:34vh;resize:vertical}
 <textarea id="b" placeholder="プロンプト本文" maxlength="8000" aria-label="本文"></textarea>
 <div class="acts"><button id="del">削除</button><button id="close">閉じる</button><button id="copy">コピー</button><button id="save" class="main">保存</button></div>
 </dialog>
+<dialog id="kd"><form id="kf"><p style="margin-top:0">合言葉を入れてね<br><small style="color:var(--sub)">はじめての人が入れた言葉が、そのまま合言葉になります（8文字以上）</small></p>
+<input id="k" type="password" autocomplete="current-password" aria-label="合言葉"><div id="kerr" style="color:#d93025;font-size:14px"></div><div class="acts"><button class="main">決定</button></div></form></dialog>
 <div id="toast" role="status"></div>
 <script>
 const CATS=['作る','勉強','文章'],$=id=>document.getElementById(id);
 let col,items=[],cat='すべて',cur=null,pick=CATS[0],busy=false,armed=false;
-function toast(s){const t=$('toast');($('dlg').open?$('dlg'):document.body).append(t);t.textContent=s;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',1800)}
+function toast(s,label,fn){const t=$('toast');($('dlg').open?$('dlg'):document.body).append(t);t.textContent=s;if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.style.display='none';fn()};t.append(b)}t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',fn?6000:1800)}
 async function copy(s){try{await navigator.clipboard.writeText(s);toast('コピーしました')}catch(e){open(items.find(i=>i.body===s));$('b').select();toast('長押しでコピーしてね')}}
 function chips(el,names,sel,fn){el.replaceChildren(...names.map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===sel);b.onclick=()=>fn(n);return b}))}
 function render(){
@@ -60,9 +65,19 @@ function render(){
  $('list').replaceChildren(...v.map(i=>{const r=document.createElement('div');r.className='row';
   r.innerHTML='<button class="open"><b></b><span></span></button><button class="cp" aria-label="コピー"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="12" height="13" rx="2"/><path d="M15 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4"/></svg></button>';
   r.querySelector('b').textContent=i.title;r.querySelector('span').textContent=i.body;
-  r.firstChild.onclick=()=>open(i);r.lastChild.onclick=()=>copy(i.body);return r}));
+  r.firstChild.onclick=()=>open(i);r.lastChild.onclick=()=>copy(i.body);return swipe(r,i)}));
  $('msg').textContent=v.length?'':items.length?'見つからなかった':'右下の＋から追加できます';
 }
+// 左にスライドして削除（「元に戻す」付き）
+function swipe(r,i){const w=document.createElement('div');w.className='swipe';w.append(r);let x0=null,dx=0,moved=false;
+ r.onpointerdown=e=>{x0=e.clientX;dx=0;moved=false};
+ r.onpointermove=e=>{if(x0===null)return;dx=Math.min(0,e.clientX-x0);if(dx<-8){if(!moved)r.setPointerCapture(e.pointerId);moved=true;w.classList.add('drag');r.style.transform=`translateX(${dx}px)`}};
+ const end=async e=>{if(x0===null)return;x0=null;if(e.type==='pointerup'&&dx<-Math.min(140,r.offsetWidth*.4)){const{id,...data}=i;
+   try{await col.doc(id).delete();toast('削除しました','元に戻す',()=>col.doc(id).set(data).catch(()=>toast('戻せなかった')))}catch(x){toast('削除できなかった');render()}}
+  else{r.style.transform='';w.classList.remove('drag')}};
+ r.onpointerup=r.onpointercancel=end;
+ r.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ return w}
 function setPick(n){pick=n;chips($('pick'),CATS,n,setPick)}
 function draft(){if(!cur)try{localStorage.setItem('draft',JSON.stringify([$('t').value,$('b').value,pick]))}catch(e){}}
 function open(i){cur=i||null;armed=false;$('del').textContent='削除';let d=['','',CATS.includes(cat)?cat:CATS[0]];
@@ -77,15 +92,24 @@ $('save').onclick=async()=>{const body=$('b').value.trim();if(!body)return toast
  const isNew=!cur;
  if(await write(()=>col.doc(cur?cur.id:'p'+Date.now()).set(data),'保存しました')&&isNew)try{localStorage.removeItem('draft')}catch(e){}};
 $('del').onclick=()=>{if(!armed){armed=true;$('del').textContent='本当に削除';return}write(()=>col.doc(cur.id).delete(),'削除しました')};
-// 保存先はこの端末の中（localStorage）
-const KEY='mybox.prompts',SEED=[{"id": "p4", "title": "作る前に案を出して", "cat": "作る", "body": "作る前に、案を2〜3個と、それぞれの画面の画像を見せてください。私が選んで「作って」と言うまでは作らないでください。", "at": 4}, {"id": "p3", "title": "UIをシンプルに", "cat": "作る", "body": "Googleのアプリのような、シンプルな見た目にしてください。余白を広めにして、差し色は1つだけにしてください。", "at": 3}, {"id": "p2", "title": "説明は結論から", "cat": "勉強", "body": "先に結論、あとで理由の順で説明してください。知っていそうな内容につなげて、途中式は省かないでください。", "at": 2}, {"id": "p1", "title": "文章を自然に直す", "cat": "文章", "body": "次の文章を、意味を変えずに自然な言い方に直してください。直した所と理由も短く教えてください。", "at": 1}];
-function local(){let cb;const read=()=>{const v=localStorage.getItem(KEY);return v?JSON.parse(v):SEED};
- const emit=()=>cb({docs:read().map(({id,...v})=>({id,data:()=>v}))});
- const save=a=>{localStorage.setItem(KEY,JSON.stringify(a));emit()};
- addEventListener('storage',e=>{if(e.key===KEY)emit()});
- return{onSnapshot(f,err){cb=f;try{emit()}catch(e){err(e)}},doc:id=>({set:async v=>save([...read().filter(i=>i.id!==id),{id,...v}]),delete:async()=>save(read().filter(i=>i.id!==id))})}}
-col=local();
-col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);$('fab').hidden=false;render()},()=>$('msg').textContent='読み込めませんでした');
+// 保存先は Cloudflare。この端末には一覧の控えと合言葉を置く
+const API='https://mybox-api.usagi-binky.workers.dev/prompts',KEY='mybox.key',CACHE='mybox.cache',OLD='mybox.prompts';
+let cb;
+const emit=a=>cb({docs:a.map(({id,...v})=>({id,data:()=>v}))});
+async function api(path,opt={}){const r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+encodeURIComponent(localStorage.getItem(KEY)||''),'Content-Type':'application/json'}});
+ if(r.status===401){askKey('合言葉がちがうみたい');throw Error('key')}if(!r.ok)throw Error(r.status);return r.json()}
+async function sync(){if(!localStorage.getItem(KEY))return askKey();
+ try{let a=await api('');
+  const old=JSON.parse(localStorage.getItem(OLD)||'null');
+  if(old){for(const{id,...v}of old)if(!a.some(i=>i.id===id)&&!/^p[1-4]$/.test(id))await api('/'+id,{method:'PUT',body:JSON.stringify(v)});localStorage.removeItem(OLD);a=await api('')}
+  localStorage.setItem(CACHE,JSON.stringify(a));emit(a)}
+ catch(e){if(e.message!=='key'){emit(JSON.parse(localStorage.getItem(CACHE)||'[]'));toast('つながらないので、前の一覧を表示中')}}}
+col={doc:id=>({set:async v=>{await api('/'+id,{method:'PUT',body:JSON.stringify(v)});await sync()},delete:async()=>{await api('/'+id,{method:'DELETE'});await sync()}})};
+cb=s=>{items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);$('fab').hidden=false;render()};
+function askKey(err){$('kerr').textContent=err||'';$('msg').textContent='';if(!$('kd').open)$('kd').showModal()}
+$('kf').onsubmit=e=>{e.preventDefault();const k=$('k').value.trim();if(k.length<8){$('kerr').textContent='8文字以上にしてね';return}localStorage.setItem(KEY,k);$('kd').close();sync()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('kd').open)sync()});
+sync();
 navigator.storage?.persist?.();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
