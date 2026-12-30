@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>宝箱ちょうだい 2人版</title>
+<meta name="description" content="1台のスマホで、顔を見ながら遊ぶ2人用の心理戦。">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<main id="app"></main>
+<script>
+const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="w1" x2="0" y2="1"><stop stop-color="#8a5130"/><stop offset="1" stop-color="#3f2013"/></linearGradient><linearGradient id="w2" x2="0" y2="1"><stop stop-color="#a86b41"/><stop offset="1" stop-color="#63371f"/></linearGradient></defs></svg>`;
+const COINS = [[98,112],[222,112],[130,102],[192,101],[160,94],[114,120],[206,120],[160,114]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="19" ry="8" fill="#d9ab5e" stroke="#7d5422" stroke-width="2"/><ellipse cx="${x - 4}" cy="${y - 2}" rx="8" ry="2.5" fill="#fbe6b4"/>`).join("");
+function box(open, treasure, cls = "box") {
+  const top = open
+    ? `<path d="M52 92L74 22H246L268 92Z" fill="url(#w2)" stroke="#1d0f09" stroke-width="3"/><path d="M70 82L86 34H234L250 82Z" fill="#5b2324"/><ellipse cx="160" cy="112" rx="106" ry="22" fill="#2a0f10"/>${treasure ? COINS : ""}`
+    : `<path d="M46 122V84Q46 58 74 58H246Q274 58 274 84V122Z" fill="url(#w2)"/><path d="M54 84Q56 66 76 65H244" stroke="#d9a878" stroke-opacity=".55" stroke-width="3" fill="none"/>`;
+  const y = open ? 124 : 106;
+  return `<svg class="${cls}" viewBox="0 10 320 236" role="img" aria-label="${open ? (treasure ? "宝箱" : "空箱") : "閉じた箱"}"><ellipse cx="160" cy="226" rx="140" ry="14" fill="#0d0604" opacity=".6"/>${top}<path d="M46 118H274V206Q274 222 256 222H64Q46 222 46 206Z" fill="url(#w1)"/><path d="M50 150Q120 144 180 152T270 148M50 184Q110 190 170 182T270 188" stroke="#2c150c" stroke-opacity=".45" stroke-width="2" fill="none"/><path d="M46 118H74V146Q60 146 46 160ZM274 118H246V146Q260 146 274 160Z" fill="#a37b45"/><rect x="136" y="${y}" width="48" height="56" rx="9" fill="#b48a50"/><rect x="140" y="${y}" width="40" height="4" rx="2" fill="#ecd09a"/><circle cx="160" cy="${y + 24}" r="6" fill="#24110a"/><path d="M157 ${y + 26}h6l3 15h-12z" fill="#24110a"/></svg>`;
+}
+const LAMP = `${DEFS}<svg class="lamp" width="100" height="112" viewBox="0 0 100 112" aria-hidden="true"><path d="M50 0V44" stroke="#120805" stroke-width="3"/><path d="M14 94Q18 44 50 44T86 94Z"/><ellipse cx="50" cy="94" rx="36" ry="7" fill="#ffe7b0"/></svg>`;
+
+const app=document.getElementById("app"), rnd=()=>crypto.getRandomValues(new Uint8Array(1))[0]&1;
+const P=["ひとりめ","ふたりめ"];
+let score,peeker,gold;
+function screen(html,binds={}){app.innerHTML=LAMP+html;for(const id in binds)document.getElementById(id).onclick=binds[id];window.scrollTo(0,0)}
+const tally=()=>`<p class="s">${P[0]} ${score[0]}点　／　${P[1]} ${score[1]}点</p>`;
+function home(){screen(`<h1>宝箱ちょうだい</h1><p class="s">2人版　1台を手渡しして遊ぶ</p>
+<div class="panel"><ul class="rules"><li><i>1</i><span>箱は2つ。宝箱は1つ</span></li><li><i>2</i><span>片方だけが自分の箱をこっそり見る</span></li><li><i>3</i><span>顔を見ながらおしゃべり</span></li><li><i>4</i><span>見てない方が<b>「ちょうだい」</b>か<b>「いらない」</b></span></li><li><i>5</i><span>宝箱を持ってた方が1点。先に3点で勝ち</span></li></ul></div>
+<div class="grow"></div><button class="btn" id="go">はじめる</button>`,{go:()=>{score=[0,0];peeker=rnd();round()}})}
+function round(){gold=rnd();screen(`${tally()}<h2>${P[peeker]}が見る番</h2><p class="s">${P[1-peeker]}は画面を見ないでね</p>${box(false)}<div class="grow"></div><button class="btn hold" id="hold">押してる間だけ見える</button><button class="btn g" id="done" disabled>見た</button>`,{done:talk});
+  const h=document.getElementById("hold");
+  const show=v=>{app.querySelector("svg.box").outerHTML=box(v,gold===peeker);if(v)document.getElementById("done").disabled=false};
+  h.onpointerdown=e=>{e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch{}show(true)};
+  h.onpointerup=h.onpointercancel=h.onlostpointercapture=()=>show(false);h.oncontextmenu=e=>e.preventDefault();
+  h.onkeydown=e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat){e.preventDefault();show(true)}};h.onkeyup=h.onblur=()=>show(false)}
+function talk(){screen(`${tally()}<h2>おしゃべりタイム</h2><p class="s">スマホを真ん中に置いて、顔を見て</p>${box(false)}<div class="grow"></div><p class="s">決めるのは<b>${P[1-peeker]}</b></p><button class="btn" id="yes">ちょうだい！</button><button class="btn g" id="no">いらない</button>`,{yes:()=>reveal(true),no:()=>reveal(false)})}
+function reveal(take){if(take)gold=1-gold;score[gold]++;const win=score[gold]>=3;
+  screen(`${tally()}<h2>${win?"🏆 "+P[gold]+"の勝ち！":P[gold]+"に1点"}</h2><div class="boxes">${[0,1].map(i=>`<div>${box(true,i===gold)}${P[i]}</div>`).join("")}</div><div class="grow"></div><button class="btn" id="next">${win?"もう一回":"次の勝負"}</button>`,{next:()=>{if(win)home();else{peeker=1-peeker;round()}}})}
+home();
+</script></body></html>
