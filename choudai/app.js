@@ -62,15 +62,22 @@ async function busy(fn) {
 const send = (type, more = {}) => busy(async () => take((await api("/api/act", { code: app.code, token: app.token, type, turn: app.s.turn, ...more })).state));
 
 /* ---------- はじめの画面 ---------- */
+const DUO_RULES = `<ul class="rules" style="margin-top:.6rem">
+      <li><i>1</i><span>箱は1人1つ。宝箱はどっちか1つだけ</span></li>
+      <li><i>2</i><span>鍵が来た方だけ、自分の箱をこっそり見る</span></li>
+      <li><i>3</i><span>顔を見ながらおしゃべり。<b>ウソもあり</b></span></li>
+      <li><i>4</i><span>見てない方が、<b>「ちょうだい」</b>（交換）か<b>「いらない」</b>を決める</span></li>
+      <li><i>5</i><span>すぐ箱を開けて、宝箱を持ってた方が1点。<b>先に3点で勝ち</b></span></li></ul>`;
 function home(join = "") {
   const last = store.get("last"), lt = last && store.get("room:" + last);
-  draw(`<h1>宝箱ちょうだい</h1><p class="s">最後に宝箱を持ってた人の勝ち</p>
-    <div class="panel"><ul class="rules">
+  draw(`<h1>宝箱ちょうだい</h1><p class="s">2〜6人。人数でルールが変わるよ</p>
+    <details class="panel log"><summary>2人のルール</summary>${DUO_RULES}</details>
+    <details class="panel log" open><summary>3人からのルール</summary><ul class="rules" style="margin-top:.6rem">
       <li><i>1</i><span>1人1箱。宝箱は1個だけ（5人からは2個）。自分の中身もまだ知らない</span></li>
       <li><i>2</i><span>鍵が来た人だけ、自分の箱をこっそり見る。<b>顔に出さないで</b></span></li>
       <li><i>3</i><span>ほしかったら、声に出して<b>「ちょうだい！」</b></span></li>
       <li><i>4</i><span>言われたら、その中の1人と必ず交換。誰と交換したかは秘密</span></li>
-      <li><i>5</i><span>ゲームは突然終わって、全員の箱が開く</span></li></ul></div>
+      <li><i>5</i><span>ゲームは突然終わって、宝箱を持ってた人の勝ち</span></li></ul></details>
     <label>あなたの名前<input class="in" id="name" maxlength="8" value="${esc(store.get("name") || "")}" autocomplete="nickname"></label>
     ${join ? `<div class="panel"><p class="xs">招待された部屋</p><div class="big">${esc(join)}</div></div><button class="btn" id="join">この部屋に入る</button><button class="link" id="home">自分で部屋をつくる</button>`
       : `<button class="btn" id="create">部屋をつくる</button><p class="xs">または、あいことばで入る</p>
@@ -86,7 +93,7 @@ function home(join = "") {
 
 /* ---------- 部屋の中 ---------- */
 const nm = (i) => esc(app.s.players[i].name);
-const names = (s) => `<div class="names">${s.players.map((p, i) => `<span class="n ${i === s.holder ? "on" : ""}">${esc(p.name)}</span>`).join("")}</div>`;
+const names = (s) => `<div class="names">${s.players.map((p, i) => `<span class="n ${i === s.holder ? "on" : ""}">${esc(p.name)}${s.duo ? `　${s.score[i]}点` : ""}</span>`).join("")}</div>`;
 const exitBtn = (s) => `<button class="link" id="exit">${s.me === 0 && s.status === "playing" ? "ゲームをやめる" : "部屋を出る"}</button>`;
 function bindExit(s) {
   on("exit", () => {
@@ -99,15 +106,15 @@ function render() {
   const key = [s.status, s.turn, s.phase, s.said, s.phase === "ask" && s.me !== s.holder && s.said !== null ? s.waiting : "", s.players.length, s.status === "lobby" ? s.rev : ""].join("|");
   if (key === app.key) { const w = $("wait"); if (w && s.phase === "ask") w.textContent = waitText(s); return; }
   app.key = key; window.scrollTo(0, 0);
-  if (s.status === "lobby") lobby(s); else if (s.status === "over") over(s); else if (s.me === s.holder) mine(s); else others(s);
+  if (s.status === "lobby") lobby(s); else if (s.duo && s.open != null) duoOpen(s); else if (s.status === "over") over(s); else if (s.me === s.holder) mine(s); else others(s);
   bindExit(s);
 }
-const waitText = (s) => (s.waiting ? `あと${s.waiting}人が迷い中` : "");
+const waitText = (s) => (s.duo ? (s.waiting ? `${nm(1 - s.holder)}が迷い中。しゃべって揺さぶって` : "") : s.waiting ? `あと${s.waiting}人が迷い中` : "");
 function lobby(s) {
   const text = `「宝箱ちょうだい」で遊ぼう！あいことばは ${s.code}\n${roomUrl(s.code)}`, need = s.min - s.players.length;
   draw(`<div class="panel"><p class="xs">あいことば</p><div class="big">${esc(s.code)}</div></div>
     <ul class="plist">${s.players.map((p, i) => `<li><span>${esc(p.name)}${i === s.me ? "（あなた）" : ""}</span>${p.wins ? `<span>${p.wins}勝</span>` : ""}</li>`).join("")}</ul>
-    ${need <= 0 ? `<p class="s">${s.players.length}人だから、<b>宝箱は${s.gold || 1}個</b></p>` : ""}<p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
+    ${s.players.length === 2 ? `<div class="panel"><b>2人だから、2人用のルール</b>${DUO_RULES}</div>` : need <= 0 ? `<p class="s">${s.players.length}人だから、<b>宝箱は${s.gold || 1}個</b></p>` : ""}<p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
     <a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noreferrer">LINEで招待する</a>
     <button class="btn g" id="copy">招待リンクをコピー</button>
     ${s.me === 0 && need <= 0 ? `<button class="btn" id="start">${s.players.length}人で始める</button>` : ""}${exitBtn(s)}`);
@@ -144,6 +151,11 @@ function mine(s) {
 function others(s) {
   const H = nm(s.holder), top = names(s);
   if (s.phase === "look") return draw(`${top}<h2>${H}に鍵が来た</h2><p class="s">顔をよく見て</p>${box(false)}<div class="grow"></div><p class="s">箱を見るのを待ってるよ</p>${exitBtn(s)}`);
+  if (s.duo && s.phase === "ask") {
+    draw(`${top}<h2>${H}が、見た</h2><p class="s">しゃべって、顔を見て、決めて</p>${box(false)}<div class="grow"></div>
+      <button class="btn" id="yes">ちょうだい！（交換する）</button><button class="btn g" id="no">いらない（そのまま）</button>${exitBtn(s)}`);
+    on("yes", () => send("want", { yes: true })); on("no", () => send("want", { yes: false })); return;
+  }
   if (s.phase === "ask" && s.said === null) {
     draw(`${top}<h2>${H}が、見た</h2><p class="s">言うと、自分の箱を手放すかも</p>${box(false)}<div class="grow"></div>
       <button class="btn" id="yes">ちょうだいって言う</button><button class="btn g" id="no">だまっておく</button><p class="xs">まだ声に出さないで。全員が決めたら合図が出るよ</p>${exitBtn(s)}`);
@@ -156,6 +168,15 @@ function others(s) {
     <p class="s">${who}</p><p class="s">${H}が、1人とこっそり交換するよ</p>${exitBtn(s)}`);
   draw(`${top}<h2>${s.askers.length ? "交換が終わった" : "誰も言わなかった"}</h2><p class="s">${s.askers.length ? "だれとしたかは、言わない" : "交換なし"}</p>${box(false)}<div class="grow"></div>
     ${s.askers.length ? `<p class="s">${who}</p>` : ""}<p class="s">${H}が鍵を次の人に渡すよ</p>${exitBtn(s)}`);
+}
+// 2人用：箱を開けた画面（3点目なら、そのまま決着の画面）
+function duoOpen(s) {
+  const w = s.open, end = s.status === "over", who = w === s.me ? "あなた" : nm(w);
+  draw(`${names(s)}<h2>${end ? `${who}の勝ち！` : `${who}に1点`}</h2><p class="s">${nm(s.decider)}は「${s.took ? "ちょうだい！" : "いらない"}」と言った</p>
+    <div class="boxes">${s.players.map((p, i) => `<div class="${i === w ? "" : "lose"}">${box(true, i === w)}${esc(p.name)}</div>`).join("")}</div>
+    ${end ? `<p class="s">${s.players.map((p) => `<span class="nw">${esc(p.name)} ${p.wins}勝</span>`).join("　")}</p>` : ""}<div class="grow"></div>
+    ${!end ? `<button class="btn" id="next">次の勝負</button>` : s.me === 0 ? `<button class="btn" id="again">もう一回</button>` : `<p class="s">${nm(0)}が「もう一回」を押すのを待ってるよ</p>`}${exitBtn(s)}`);
+  on("next", () => send("next")); on("again", () => send("start"));
 }
 function over(s) {
   const W = s.winners || [s.winner], starts = s.starts || [s.start]; let T = [...starts];

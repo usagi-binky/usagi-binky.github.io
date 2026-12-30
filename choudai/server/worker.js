@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const ORIGINS = ["https://usagi-binky.github.io"];
 const ROOM_TTL = 24 * 60 * 60 * 1000;
-export const MIN = 3, MAX = 6;
+export const MIN = 2, MAX = 6, GOAL = 3;                 // 2人の時だけ、GOAL点先取の2人用ルールになる
 const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const goldFor = (n) => (n >= 5 ? 2 : 1);                    // 宝箱の数。5人からは2個
 const held = (room) => room.treasures || [room.treasure];   // 宝箱を持っている人の番号（前の版で始まった部屋も読める）
@@ -16,6 +16,8 @@ export function newGame(room) {
   room.first = room.first == null ? rnd(n) : (room.first + 1) % n;
   const seats = [...Array(n).keys()];
   for (let i = n - 1; i > 0; i--) { const j = rnd(i + 1); [seats[i], seats[j]] = [seats[j], seats[i]]; }
+  room.duo = n === 2;
+  room.score = [0, 0];
   room.treasures = seats.slice(0, goldFor(n));
   room.starts = [...room.treasures];
   room.turn = 1;
@@ -28,6 +30,14 @@ function beginTurn(room) {
   room.phase = "look";           // look → ask → pick（言った人がいる時） → done
   room.want = {};
   room.askers = null;
+  if (room.duo) { room.treasures = [rnd(2)]; room.took = null; } // 2人用は、毎回配り直す
+}
+// 2人用：見ていない方が決めたら、すぐ箱を開けて1点
+function openDuo(room, take) {
+  if (take) room.treasures = [1 - room.treasures[0]];
+  const w = room.treasures[0];
+  room.took = take; room.score[w] += 1; room.phase = "open";
+  if (room.score[w] >= GOAL) { room.status = "over"; room.players[w].wins += 1; }
 }
 export function act(room, me, a) {
   const E = (error) => ({ error });
@@ -52,6 +62,7 @@ export function act(room, me, a) {
     if (isH) return E("鍵の人は言えないよ");
     if (room.phase !== "ask" || me in room.want) return { ok: true, stale: true };
     room.want[me] = !!a.yes;
+    if (room.duo) { openDuo(room, !!a.yes); return { ok: true }; }
     if (Object.keys(room.want).length === room.players.length - 1) {
       room.askers = Object.keys(room.want).filter((i) => room.want[i]).map(Number);
       room.phase = room.askers.length ? "pick" : "done";
@@ -69,6 +80,10 @@ export function act(room, me, a) {
     room.phase = "done";
     return { ok: true };
   }
+  if (a.type === "next" && room.duo) {
+    if (room.phase !== "open") return { ok: true, stale: true };
+    room.turn += 1; beginTurn(room); return { ok: true };
+  }
   if (a.type === "next") {
     if (!isH) return E("鍵の人が進めるよ");
     if (room.phase !== "done") return { ok: true, stale: true };
@@ -84,13 +99,17 @@ export function act(room, me, a) {
 export function view(room, me) {
   const v = { code: room.code, rev: room.rev, me, status: room.status, min: MIN, max: MAX, gold: goldFor(room.players.length),
     players: room.players.map((p) => ({ name: p.name, wins: p.wins })) };
+  if (room.duo && room.status !== "lobby") {
+    v.duo = true; v.score = room.score; v.goal = GOAL;
+    if (room.phase === "open") { v.open = room.treasures[0]; v.took = room.took; v.decider = 1 - room.holder; } // 開けたあとだけ送る
+  }
   if (room.status === "playing") {
     v.turn = room.turn; v.holder = room.holder; v.phase = room.phase;
     v.waiting = room.players.length - 1 - Object.keys(room.want).length;
     v.said = me in room.want ? room.want[me] : null;
     v.askers = room.askers;
     // 中身は鍵の人だけ。交換したあとは、本人にも送らない
-    if (me === room.holder && room.phase !== "done") v.mine = held(room).includes(me);
+    if (me === room.holder && room.phase !== "done" && room.phase !== "open") v.mine = held(room).includes(me);
     if (me === room.holder && room.phase === "done") v.swapped = room.log[room.log.length - 1].to != null; // 相手の名前は、本人の画面にも残さない（のぞき見対策）
   }
   if (room.status === "over") { v.winners = held(room); v.starts = room.starts || [room.start]; v.winner = v.winners[0]; v.start = v.starts[0]; v.log = room.log; }
