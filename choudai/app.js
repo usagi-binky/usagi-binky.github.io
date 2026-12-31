@@ -66,7 +66,7 @@ function home(join = "") {
   const last = store.get("last"), lt = last && store.get("room:" + last);
   draw(`<h1>宝箱ちょうだい</h1><p class="s">最後に宝箱を持ってた人の勝ち</p>
     <div class="panel"><ul class="rules">
-      <li><i>1</i><span>1人1箱。宝箱は1個だけ（5人からは2個）。自分の中身もまだ知らない</span></li>
+      <li><i>1</i><span>1人1箱。宝箱は1個だけ（5人からは2個、7人からは3個）。自分の中身もまだ知らない</span></li>
       <li><i>2</i><span>鍵が来た人だけ、自分の箱をこっそり見る。<b>顔に出さないで</b></span></li>
       <li><i>3</i><span>ほしかったら、声に出して<b>「ちょうだい！」</b></span></li>
       <li><i>4</i><span>言われたら、その中の1人と必ず交換。誰と交換したかは秘密</span></li>
@@ -106,7 +106,7 @@ const waitText = (s) => (s.waiting ? `あと${s.waiting}人が迷い中` : "");
 function lobby(s) {
   const text = `「宝箱ちょうだい」で遊ぼう！あいことばは ${s.code}\n${roomUrl(s.code)}`, need = Math.max(3, s.min) - s.players.length;
   draw(`<div class="panel"><p class="xs">あいことば</p><div class="big">${esc(s.code)}</div></div>
-    <ul class="plist">${s.players.map((p, i) => `<li><span>${esc(p.name)}${i === s.me ? "（あなた）" : ""}</span>${p.wins ? `<span>${p.wins}勝</span>` : ""}</li>`).join("")}</ul>
+    <ul class="plist ${s.players.length > 6 ? "two" : ""}">${s.players.map((p, i) => `<li><span>${esc(p.name)}${i === s.me ? "（あなた）" : ""}</span>${p.wins ? `<span>${p.wins}勝</span>` : ""}</li>`).join("")}</ul>
     ${need <= 0 ? `<p class="s">${s.players.length}人だから、<b>宝箱は${s.gold || 1}個</b></p>` : ""}<p class="s">${need > 0 ? `あと${need}人で始められるよ` : s.me === 0 ? "全員そろったら始めてね" : `${nm(0)}が始めるのを待ってるよ`}</p><div class="grow"></div>
     <a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent(text)}" target="_blank" rel="noreferrer">LINEで招待する</a>
     <button class="btn g" id="copy">招待リンクをコピー</button>
@@ -117,7 +117,7 @@ function lobby(s) {
 function mine(s) {
   if (s.phase === "pick") {
     draw(`${names(s)}<h2>「ちょうだい！」</h2><p class="s">言った人から1人選んで、必ず交換。<br>だれにしたかは秘密</p>${box(false)}<div class="grow"></div>
-      ${s.askers.map((i) => `<button class="btn" data-to="${i}">${nm(i)}と交換</button>`).join("")}${exitBtn(s)}`);
+      <div class="picks ${s.askers.length > 3 ? "two" : ""}">${s.askers.map((i) => `<button class="btn" data-to="${i}"><span>${nm(i)}<span class="nw">と交換</span></span></button>`).join("")}</div>${exitBtn(s)}`);
     document.querySelectorAll("[data-to]").forEach((b) => (b.onclick = () => send("pick", { to: +b.dataset.to })));
     return;
   }

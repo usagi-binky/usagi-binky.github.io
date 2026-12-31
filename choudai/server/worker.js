@@ -4,9 +4,9 @@ import { DurableObject } from "cloudflare:workers";
 
 const ORIGINS = ["https://usagi-binky.github.io"];
 const ROOM_TTL = 24 * 60 * 60 * 1000;
-export const MIN = 2, MAX = 6, GOAL = 3;                 // 2人の時だけ、GOAL点先取の2人用ルールになる
+export const MIN = 2, MAX = 9, GOAL = 3;                 // 2人の時だけ、GOAL点先取の2人用ルールになる
 const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
-const goldFor = (n) => (n >= 5 ? 2 : 1);                    // 宝箱の数。5人からは2個
+const goldFor = (n) => (n >= 7 ? 3 : n >= 5 ? 2 : 1);       // 宝箱の数。5人からは2個、7人からは3個
 const held = (room) => room.treasures || [room.treasure];   // 宝箱を持っている人の番号（前の版で始まった部屋も読める）
 
 /* ---------- ルール（純粋な関数） ---------- */
